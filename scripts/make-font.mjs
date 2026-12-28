@@ -1,4 +1,4 @@
-// node scripts/make-font.mjs: builds src/rental.ttf, the start page's bitmap lettering, from the
+// node scripts/make-font.mjs: builds src/rental.ttf, the game's bitmap lettering, from the
 // drawings below. Rows are separated by "/", up to 9 of them: 7 above the baseline, 2 below.
 // One font pixel is a tenth of the font size, so use sizes in multiples of 10px.
 import { writeFile } from 'node:fs/promises';
@@ -22,13 +22,32 @@ const G = {
   '-': '////###', '–': '////####', '·': '///#', '/': '...#/...#/..#./..#./.#../#.../#...', '(': '.#/#./#./#./#./#./.#', ')': '#./.#/.#/.#/.#/.#/#.', '+': '//.#./###/.#.', '&': '.##../#..#./.##../#.#.#/#..#./#..#./.##.#',
   '←': '//..#../.#.../#####/.#.../..#..', '→': '//..#../...#./#####/...#./..#..', '…': '//////#.#.#', '★': '...#.../...#.../#######/.#####./..###../.##.##./.#...#.',
 };
+Object.assign(G, {
+  '“': '#.#/#.#', '”': '#.#/#.#', '‘': '.#/#./#.', '—': '////#####', '_': '///////####', '=': '///###//###', '*': '/#.#/.#./#.#', '#': '/.#.#./#####/.#.#./#####/.#.#.', '%': '#..#/...#/..#./..#./.#../#.../#..#',
+  '$': '..#../.####/#.#../.###./..#.#/####./..#..', '[': '##/#./#./#./#./#./##', ']': '##/.#/.#/.#/.#/.#/##', '<': '/..#/.#./#../.#./..#', '>': '/#../.#./..#/.#./#..', '|': '#/#/#/#/#/#/#', '¡': '#/./#/#/#/#/#', '¿': '..#./..../..#./.#../#.../#..#/.##.',
+  '✕': '/#...#/.#.#./..#../.#.#./#...#', '✓': '/....#/...#./#..#./.##../..#..', '▾': '///#####/.###./..#..', '×': '//#.#/.#./#.#',
+  æ: '//.#.#./..#.#/.####/#.#../.####', Æ: '.####/#.#../#.#../####./#.#../#.#../#.###', ø: '//.###/#.##/#.##/##.#/###.', Ø: '.###/#..#/#.##/#.##/##.#/#..#/###.', ð: '.#.#/..#./.#.#/.###/#..#/#..#/.##.', þ: '#.../#.../###./#..#/#..#/###./#.../#...',
+  ß: '.##./#..#/#..#/#.#./#..#/#..#/#.#.', ł: '.#./.#./.##/.#./##./.#./.#.', Ł: '.#../.#../.##./##../.#../.#../.###', đ: '..#./.###/..#./.###/#..#/#..#/.###', œ: '//.#.#./#.#.#/#.###/#.#../.#.##', ı: '//#/#/#/#/#',
+});
+// Accented letters: a mark on top of (or under) the plain letter. Capitals lose a row to make room.
+const MARKS = { '\u0301': ['..#.', '.#..'], '\u0300': ['.#..', '..#.'], '\u0302': ['.##.', '#..#'], '\u0308': ['#..#', ''], '\u0303': ['.#.#', '#.#.'], '\u030a': ['.##.', '.##.'], '\u030c': ['#..#', '.##.'], '\u0304': ['.##.', ''], '\u0307': ['.#..', ''], '\u030b': ['.#.#', '#.#.'], '\u0306': ['#..#', '.##.'] };
+const BELOW = { '\u0327': ['..#.', '.#..'], '\u0328': ['..#.', '..##'] };
+for (const ch of 'áàâäãåāăąéèêëēěęíìîïīóòôöõōőúùûüūůűýÿçćčďñńňřśšşťźžżÁÀÂÄÃÅĀÉÈÊËĒĚĘÍÌÎÏÓÒÔÖÕŌÚÙÛÜŪŮÝÇĆČĎÑŃŇŘŚŠŞŤŹŽŻ') {
+  const [base, mark] = ch.normalize('NFD'), rows = G[base === 'i' ? 'ı' : base].split('/');
+  while (rows.length < 7) rows.push('');
+  if (BELOW[mark]) rows.splice(7, 2, ...BELOW[mark]);
+  else if (base === 'i') { rows.splice(0, 7, ...MARKS[mark].map(r => r.slice(0, 3)), ...Array(5).fill('.#.')); } // room for the mark
+  else if (base >= 'a') rows.splice(0, 2, ...(rows[0] ? [MARKS[mark][0], rows[1]] : MARKS[mark]));
+  else { rows.splice(2, 1); rows.unshift(MARKS[mark][0]); }
+  G[ch] = rows.join('/');
+}
 const U = 100, EM = 1000, ASC = 800, DESC = -200;
 const glyphs = [{ rows: ['###', '#.#', '#.#', '#.#', '#.#', '#.#', '###'] }, { code: 32, rows: [], width: 3 },
   ...Object.entries(G).map(([ch, d]) => ({ code: ch.codePointAt(0), rows: d.split('/') }))].sort((a, b) => (a.code ?? -1) - (b.code ?? -1));
 
 const i16 = v => [v >> 8 & 255, v & 255], u32 = v => [v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255], words = (...v) => v.flatMap(i16);
 for (const q of glyphs) {
-  const w = q.width ?? Math.max(...q.rows.map(r => r.length)), boxes = [];
+  const w = q.width ?? Math.max(...q.rows.map(r => r.lastIndexOf('#') + 1)), boxes = [];
   q.rows.forEach((row, y) => { for (const m of row.matchAll(/#+/g)) boxes.push([m.index * U, (6 - y) * U, (m.index + m[0].length) * U, (7 - y) * U]); });
   q.advance = (w + 1) * U; q.points = boxes.length * 4; q.contours = boxes.length;
   if (!boxes.length) { q.data = []; q.box = [0, 0, 0, 0]; continue; }

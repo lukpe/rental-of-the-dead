@@ -56,6 +56,8 @@ for (const part of groups(items, 120)) {
   for (const b of results.bindings) { const f = facts.get(b.item.value.split('/').pop()), v = b.value.value; if (b.key.value === 'reach') f.reach = Number(v); else if (!f[b.key.value].includes(v)) f[b.key.value].push(v); }
 }
 
+// Some items also carry a name in its original script: keep it only if there is no other.
+const names = list => { const latin = list.filter(n => !/[^\u0000-\u024f\u1e00-\u1eff\u2010-\u201f]/.test(n)); return (latin.length ? latin : list).join(', '); };
 const films = [], problems = [], unsure = [], today = new Date().toISOString();
 for (const t of wanted) {
   const p = pages.get(t); if (!p) { problems.push(`no article: ${t}`); continue; }
@@ -65,7 +67,7 @@ for (const t of wanted) {
   if (films.some(o => o.id === id)) { problems.push(`twice: ${t}`); continue; }
   const lengths = f.minutes.map(Number).filter(m => m > 30 && m < 400), film = {
     id, name: p.title.replace(/\s*\([^()]*\b(?:film|movie|miniseries|video|series)\b[^()]*\)$/i, ''), year: yearOf(p.title, p.intro, Number(out.slice(0, 4))),
-    reach: f.reach, minutes: lengths.length ? Math.round(Math.min(...lengths)) : null, director: f.directors.join(', '), genres: tags([...f.genres, ...(extra[t] ?? [])], p.intro),
+    reach: f.reach, minutes: lengths.length ? Math.round(Math.min(...lengths)) : null, director: names(f.directors), genres: tags([...f.genres, ...(extra[t] ?? [])], p.intro),
   };
   if (blurbs[id]) film.about = blurbs[id]; // written for this project where the introduction has no plot
   else { const s = premise(p.intro); film.about = s.text; film.wiki = p.title; if (!s.sure) unsure.push(film); }

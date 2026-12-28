@@ -132,3 +132,10 @@ test('easter eggs: gaze, gumball machine, till and returns bin', async () => {
   h.tick(REACH_TIME); assert.equal(h.out, false); assert.match(h.use(), /quiet/); h.tick(1); assert.equal(h.out, false, 'only once');
   const b = createTill(); for (let i = 0; i < 4; i++) b.use(); assert.equal(b.state, 'leaves', 'or when touched');
 });
+test('the bitmap font has every character the films need', async () => {
+  const b = await readFile(new URL('../src/rental.ttf', import.meta.url)), tables = Array.from({ length: b.readUInt16BE(4) }, (_, i) => 12 + i * 16);
+  const cmap = b.readUInt32BE(tables.find(o => b.toString('latin1', o, o + 4) === 'cmap') + 8) + 12, segments = b.readUInt16BE(cmap + 6) / 2;
+  const has = new Set(Array.from({ length: segments }, (_, i) => b.readUInt16BE(cmap + 14 + i * 2)));
+  const text = bundled.map(f => [f.name, f.about, f.director, ...f.genres].join('')).join(''), missing = [...new Set(text)].filter(c => !has.has(c.codePointAt(0)));
+  assert.deepEqual(missing, []);
+});

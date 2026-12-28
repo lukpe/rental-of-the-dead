@@ -54,7 +54,7 @@ for (const k of ['genre', 'decade', 'fame']) {
   el.onpointerdown = () => { mouse = true; }; el.onkeydown = () => { mouse = false; };
   el.onchange = () => {
     setFilter({ ...filter, [k]: el.value });
-    if (mouse) el.blur(); // so R works straight after choosing with the mouse
+    if (mouse) setTimeout(() => el.blur()); // once the list has closed, so R works straight after choosing with the mouse
   };
 }
 $('filter-reset').onclick = () => { setFilter({ ...ANY }); $('filter-genre').focus(); };
