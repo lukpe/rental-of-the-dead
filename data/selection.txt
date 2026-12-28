@@ -1,0 +1,504 @@
+# The films on the shelves: one English Wikipedia article title per line.
+# After changing this file, run: npm run import
+
+# 1920s
+The Cabinet of Dr. Caligari
+The Golem: How He Came into the World
+The Phantom Carriage
+Nosferatu
+Häxan
+The Phantom of the Opera (1925 film)
+The Lodger: A Story of the London Fog
+The Cat and the Canary (1927 film)
+
+# 1930s
+Frankenstein (1931 film)
+Dracula (1931 English-language film)
+Vampyr
+Freaks (1932 film)
+The Mummy (1932 film)
+Island of Lost Souls (1932 film)
+The Invisible Man (1933 film)
+King Kong (1933 film)
+The Black Cat (1934 film)
+Bride of Frankenstein
+
+# 1940s
+The Wolf Man (1941 film)
+Cat People (1942 film)
+I Walked with a Zombie
+The Uninvited (1944 film)
+Dead of Night
+The Body Snatcher (1945 film)
+The Picture of Dorian Gray (1945 film)
+The Spiral Staircase (1946 film)
+
+# 1950s
+The Thing from Another World
+House of Wax (1953 film)
+Creature from the Black Lagoon
+Godzilla (1954 film)
+Them!
+Les Diaboliques (film)
+Invasion of the Body Snatchers
+The Curse of Frankenstein
+Night of the Demon
+Plan 9 from Outer Space
+The Blob
+Dracula (1958 film)
+The Fly (1958 film)
+House on Haunted Hill
+
+# 1960s
+Psycho (1960 film)
+Peeping Tom (1960 film)
+Eyes Without a Face (film)
+Black Sunday (1960 film)
+Village of the Damned (1960 film)
+The Pit and the Pendulum (1961 film)
+The Innocents (1961 film)
+Carnival of Souls
+What Ever Happened to Baby Jane? (film)
+The Birds (film)
+The Haunting (1963 film)
+Blood and Black Lace
+Kwaidan (film)
+Onibaba (film)
+The Masque of the Red Death (1964 film)
+Repulsion (film)
+Viy (1967 film)
+The Fearless Vampire Killers
+Night of the Living Dead
+Rosemary's Baby (film)
+Hour of the Wolf
+
+# 1970s
+The Bird with the Crystal Plumage
+The Abominable Dr. Phibes
+The Devils (film)
+A Bay of Blood
+The Last House on the Left
+Don't Look Now
+The Exorcist
+The Wicker Man
+Black Christmas (1974 film)
+Phantom of the Paradise
+The Texas Chain Saw Massacre
+Young Frankenstein
+Deep Red
+Jaws (film)
+The Rocky Horror Picture Show
+Carrie (1976 film)
+The Omen
+The Tenant (1976 film)
+Eraserhead
+The Hills Have Eyes (1977 film)
+House (1977 film)
+Suspiria
+Martin (1977 film)
+Dawn of the Dead (1978 film)
+Halloween (1978 film)
+Invasion of the Body Snatchers (1978 film)
+Piranha (1978 film)
+Alien (film)
+The Amityville Horror (1979 film)
+Phantasm (film)
+Zombi 2
+The Brood
+When a Stranger Calls (1979 film)
+Nosferatu the Vampyre
+
+# 1980s
+The Shining (film)
+The Changeling (film)
+Friday the 13th (1980 film)
+The Fog
+Cannibal Holocaust
+The Evil Dead
+The Howling (film)
+Possession (1981 film)
+My Bloody Valentine (film)
+The Beyond (1981 film)
+Scanners
+Halloween II (1981 film)
+An American Werewolf in London
+Creepshow
+Poltergeist (1982 film)
+The Thing (1982 film)
+Tenebrae (film)
+Halloween III: Season of the Witch
+Christine (1983 film)
+The Dead Zone (film)
+The Hunger (1983 film)
+Videodrome
+Psycho II (film)
+Angst (1983 film)
+Sleepaway Camp
+Gremlins
+A Nightmare on Elm Street
+Children of the Corn (1984 film)
+Day of the Dead (1985 film)
+Re-Animator
+Phenomena (film)
+Demons (1985 film)
+Fright Night
+The Return of the Living Dead
+Aliens (film)
+The Fly (1986 film)
+The Hitcher (1986 film)
+Henry: Portrait of a Serial Killer
+Little Shop of Horrors (film)
+From Beyond (film)
+Evil Dead II
+Hellraiser
+Near Dark
+The Lost Boys
+Predator (film)
+Prince of Darkness (film)
+A Nightmare on Elm Street 3: Dream Warriors
+Angel Heart
+The Stepfather (1987 film)
+Opera (1987 film)
+Child's Play (1988 film)
+Dead Ringers (film)
+Killer Klowns from Outer Space
+Pumpkinhead (film)
+The Blob (1988 film)
+Hellbound: Hellraiser II
+The Vanishing (1988 film)
+Pet Sematary (1989 film)
+Society (film)
+Tetsuo: The Iron Man
+
+# 1990s
+Misery (film)
+The Exorcist III
+Jacob's Ladder (1990 film)
+Tremors (1990 film)
+Arachnophobia (film)
+The Silence of the Lambs (film)
+The People Under the Stairs
+Candyman (1992 film)
+Bram Stoker's Dracula (1992 film)
+Braindead (film)
+Army of Darkness
+Death Becomes Her
+Cronos (film)
+Interview with the Vampire (film)
+In the Mouth of Madness
+Wes Craven's New Nightmare
+Cemetery Man
+The Addiction
+From Dusk till Dawn
+Scream (1996 film)
+The Craft (film)
+The Frighteners
+Cube (1997 film)
+Event Horizon (film)
+Mimic (film)
+I Know What You Did Last Summer
+Cure (film)
+Scream 2
+Funny Games (1997 film)
+Perfect Blue
+Blade (1998 film)
+Ring (film)
+The Faculty
+Ravenous (1999 film)
+Audition (1999 film)
+The Blair Witch Project
+The Sixth Sense
+Sleepy Hollow (film)
+Stir of Echoes
+The Ninth Gate
+Deep Blue Sea (1999 film)
+
+# 2000s
+American Psycho (film)
+Battle Royale (film)
+Final Destination (film)
+Ginger Snaps (film)
+Uzumaki (film)
+Shadow of the Vampire
+Pitch Black (film)
+The Others (2001 film)
+The Devil's Backbone
+Session 9
+Pulse (2001 film)
+Frailty (2001 film)
+28 Days Later
+The Ring (2002 film)
+Dog Soldiers (film)
+Dark Water (2002 film)
+Ju-On: The Grudge
+May (film)
+The Eye (2002 film)
+Cabin Fever (2002 film)
+A Tale of Two Sisters
+High Tension
+Final Destination 2
+House of 1000 Corpses
+Wrong Turn (2003 film)
+Shaun of the Dead
+Dawn of the Dead (2004 film)
+Shutter (2004 film)
+Dumplings (film)
+Creep (2004 film)
+Saw (film)
+The Descent
+The Devil's Rejects
+Hostel (2005 film)
+The Exorcism of Emily Rose
+Noroi: The Curse
+Wolf Creek (film)
+The Host (2006 film)
+Slither (2006 film)
+Silent Hill (film)
+Behind the Mask: The Rise of Leslie Vernon
+Bug (2006 film)
+Inside (2007 film)
+Rec (film)
+The Orphanage (2007 film)
+The Mist (film)
+1408 (film)
+Planet Terror
+Trick 'r Treat
+30 Days of Night (film)
+Paranormal Activity
+Frontier(s)
+Lake Mungo (film)
+Let the Right One In (film)
+Martyrs (2008 film)
+Eden Lake
+The Strangers (2008 film)
+Pontypool (film)
+Cloverfield
+Coraline (film)
+Antichrist (film)
+Jennifer's Body
+The House of the Devil (2009 film)
+Orphan (2009 film)
+Thirst (2009 film)
+Triangle (2009 British film)
+The Loved Ones (film)
+Zombieland
+Rec 2
+Drag Me to Hell
+
+# 2010s
+Insidious (film)
+I Saw the Devil
+Tucker & Dale vs. Evil
+Black Swan (film)
+Let Me In (film)
+Rare Exports
+Grave Encounters
+Kill List
+You're Next
+The Cabin in the Woods
+The Woman (2011 film)
+Sinister (film)
+The Woman in Black (2012 film)
+V/H/S
+Berberian Sound Studio
+American Mary
+Evil Dead (2013 film)
+The Conjuring
+Mama (2013 film)
+Oculus (film)
+The Purge (2013 film)
+The Babadook
+It Follows
+What We Do in the Shadows
+A Girl Walks Home Alone at Night
+Goodnight Mommy
+As Above, So Below (film)
+Creep (2014 film)
+Unfriended
+Spring (2014 film)
+Housebound (2014 film)
+The Witch (2015 film)
+Crimson Peak
+Bone Tomahawk
+Green Room (film)
+The Blackcoat's Daughter
+The Visit (2015 American film)
+Baskin (film)
+The Invitation (2015 film)
+Train to Busan
+The Wailing (2016 film)
+Under the Shadow
+Don't Breathe
+The Autopsy of Jane Doe
+Raw (film)
+Hush (2016 feature film)
+10 Cloverfield Lane
+Lights Out (2016 film)
+The Girl with All the Gifts (film)
+The Neon Demon
+The Void (2016 film)
+A Dark Song
+Get Out
+It (2017 film)
+Gerald's Game (film)
+The Ritual (2017 film)
+One Cut of the Dead
+Creep 2
+Happy Death Day
+Tigers Are Not Afraid
+Annihilation (film)
+A Quiet Place
+Hereditary (film)
+Mandy (2018 film)
+Suspiria (2018 film)
+Overlord (2018 film)
+Halloween (2018 film)
+Cam (film)
+Apostle (film)
+Us (2019 film)
+Midsommar
+Ready or Not (2019 film)
+The Lighthouse (2019 film)
+Doctor Sleep (2019 film)
+The Lodge (film)
+Saint Maud
+Color Out of Space (film)
+Crawl (2019 film)
+La Llorona (2019 film)
+
+# 2020s
+The Invisible Man (2020 film)
+His House
+Relic (2020 film)
+Host (film)
+Freaky (film)
+The Night House (2020 film)
+Sputnik (film)
+The Empty Man (film)
+Run (2020 American film)
+Possessor (film)
+Titane
+The Black Phone
+Malignant (2021 film)
+Candyman (2021 film)
+Fear Street Part One: 1994
+Lamb (2021 film)
+The Medium (2021 film)
+The Sadness
+Censor (2021 film)
+A Quiet Place Part II
+We're All Going to the World's Fair
+Antlers (2021 film)
+Last Night in Soho
+Nope (film)
+Smile (2022 film)
+Barbarian (2022 film)
+X (2022 film)
+Pearl (2022 film)
+Talk to Me (2022 film)
+M3GAN
+Scream (2022 film)
+Bodies Bodies Bodies
+Bones and All
+Speak No Evil (2022 film)
+Prey (2022 film)
+Skinamarink
+Terrifier 2
+Men (2022 film)
+Incantation (film)
+Fresh (2022 film)
+Huesera: The Bone Woman
+Piggy (2022 film)
+Watcher (film)
+Evil Dead Rise
+Infinity Pool (film)
+Late Night with the Devil
+When Evil Lurks
+Godzilla Minus One
+Knock at the Cabin
+Saw X
+The Boogeyman (2023 film)
+No One Will Save You
+Thanksgiving (2023 film)
+Cobweb (2023 American film)
+Sleep (2023 film)
+Infested
+Sister Death
+The Last Voyage of the Demeter
+Birth/Rebirth
+Beau Is Afraid
+It Lives Inside
+Strange Darling
+Red Rooms
+Stopmotion (film)
+The Substance
+Nosferatu (2024 film)
+Longlegs
+Alien: Romulus
+Heretic (film)
+Smile 2
+A Quiet Place: Day One
+Immaculate (2024 film)
+Abigail (2024 film)
+MaXXXine
+The First Omen
+I Saw the TV Glow
+Cuckoo (2024 film)
+Exhuma
+The Devil's Bath
+In a Violent Nature
+Oddity (film)
+Terrifier 3
+Azrael (film)
+Handling the Undead (film)
+Trap (2024 film)
+Presence (2024 film)
+Sinners (2025 film)
+Weapons (2025 film)
+28 Years Later
+Frankenstein (2025 film)
+Bring Her Back
+Together (2025 film)
+The Ugly Stepsister
+Final Destination Bloodlines
+The Monkey (film)
+Black Phone 2
+The Conjuring: Last Rites
+Good Boy (2025 Leonberg film)
+The Long Walk (2025 film)
+Heart Eyes
+Exit 8 (film)
+Primate (2025 film)
+Obsession (2025 film)
+Dust Bunny
+Until Dawn (film)
+Wolf Man (2025 film)
+Keeper (2025 film)
+Clown in a Cornfield (film)
+Him (2025 film)
+Companion (film)
+Backrooms (film)
+28 Years Later: The Bone Temple
+Scream 7
+The Bride!
+Send Help
+Lee Cronin's The Mummy
+Evil Dead Burn
+Iron Lung (film)
+Ready or Not 2: Here I Come
+Teenage Sex and Death at Camp Miasma
+Return to Silent Hill
+Hokum (film)
+Leviticus (film)
+Whistle (2025 film)
+They Will Kill You
+Resident Evil (2026 film)
+Colony (2026 film)
+Insidious: Out of the Further
+Passenger (2026 film)
+Hope (2026 film)
+Faces of Death (2026 film)
+Nightborn
+Buddy (2026 film)
+The Last House
+Undertone (film)
