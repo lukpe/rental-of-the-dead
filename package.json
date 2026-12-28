@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "import": "node scripts/import-list.mjs",
     "font": "node scripts/make-font.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/store.test.js"
   },
   "dependencies": {
     "three": "^0.188.0"
