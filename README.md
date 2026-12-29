@@ -23,8 +23,8 @@ How well known a film is goes by how many Wikipedia languages have an article on
 
 | Key | Action |
 | --- | --- |
-| W A S D | Walk (Shift to run) |
-| Mouse or ← → | Look |
+| W A S D or arrow keys | W/S or ↑/↓ walk, A/D or ←/→ turn (Shift to run) |
+| Mouse | Look |
 | E or click | Inspect |
 | R | Random film |
 | M | Map and filters |
@@ -32,7 +32,7 @@ How well known a film is goes by how many Wikipedia languages have an article on
 | N | Music |
 | Esc | Back, pause |
 
-It is made for a keyboard and mouse. The on-screen gamepad also works by touch, but is small on phones.
+These are tank controls, as in PS1 survival horror. On a phone, the on-screen gamepad works the same way: up and down walk, left and right turn. Drag anywhere else to look around.
 
 ## Run it
 

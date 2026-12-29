@@ -212,12 +212,13 @@ let sayTimer, saying = '';
 function say(msg) { saying = msg; clearTimeout(sayTimer); sayTimer = setTimeout(() => { saying = ''; }, 3500); }
 
 // ---------- Input ----------
-const MOVE = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnL', ArrowRight: 'turnR', ShiftLeft: 'run', ShiftRight: 'run' };
+// Tank controls, the same for WASD, the arrow keys and the pad: up and down walk, left and right turn.
+const MOVE = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'turnL', ArrowLeft: 'turnL', KeyD: 'turnR', ArrowRight: 'turnR', ShiftLeft: 'run', ShiftRight: 'run' };
 const ACTIONS = { e: ['x', inspect], x: ['x', inspect], enter: ['x', inspect], escape: ['o', back], m: ['tri', map], r: ['sq', random] };
 const lit = new Set();
 function lightPad() {
   const on = new Set(lit);
-  for (const [key, arm] of [['up', 'up'], ['down', 'down'], ['left', 'left'], ['turnL', 'left'], ['right', 'right'], ['turnR', 'right']]) if (keys.has(key)) on.add(arm);
+  for (const [key, arm] of [['up', 'up'], ['down', 'down'], ['turnL', 'left'], ['turnR', 'right']]) if (keys.has(key)) on.add(arm);
   drawPad($('pad-art'), on);
 }
 addEventListener('keydown', e => {
@@ -265,10 +266,22 @@ for (const [id, fn] of [['x', inspect], ['o', back], ['tri', map], ['sq', random
   b.addEventListener('click', fn);
 }
 $('pad').addEventListener('contextmenu', e => e.preventDefault()); // holding a button down is walking, not a menu
+// The pad's arrows work as one cross, so a thumb can
+// slide between them, or rest between two to walk and turn at once.
+const CROSS = { x: 0.238, y: 0.27 }, ARMS = ['up', 'down', 'turnL', 'turnR'];
 document.querySelectorAll('#pad [data-move]').forEach(d => {
-  const stop = () => { keys.delete(d.dataset.move); lightPad(); };
-  d.addEventListener('pointerdown', () => { if (mode === 'play') { keys.add(d.dataset.move); lightPad(); } });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) d.addEventListener(ev, stop);
+  let held = null;
+  const steer = e => {
+    const r = $('pad-art').getBoundingClientRect(), x = e.clientX - r.left - r.width * CROSS.x, y = e.clientY - r.top - r.height * CROSS.y;
+    if (mode !== 'play' || Math.hypot(x, y) < r.width * 0.02) return;
+    const on = { up: -y > Math.abs(x) * 0.41, down: y > Math.abs(x) * 0.41, turnL: -x > Math.abs(y) * 0.41, turnR: x > Math.abs(y) * 0.41 };
+    for (const k of ARMS) if (on[k]) keys.add(k); else keys.delete(k);
+    lightPad();
+  };
+  const stop = e => { if (e.pointerId !== held) return; held = null; for (const k of ARMS) keys.delete(k); lightPad(); };
+  d.addEventListener('pointerdown', e => { held = e.pointerId; d.setPointerCapture(held); steer(e); });
+  d.addEventListener('pointermove', e => { if (e.pointerId === held) steer(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) d.addEventListener(ev, stop);
 });
 
 // ---------- Loop ----------
@@ -293,11 +306,10 @@ function frame(step) {
   if (!store) { view.render(scene, camera, calm); return; }
   if (mode === 'play') {
     yaw += ((keys.has('turnL') ? 1 : 0) - (keys.has('turnR') ? 1 : 0)) * 1.9 * dt;
-    let f = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0), s = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
-    const len = Math.hypot(f, s);
-    if (len && !climbing) {
-      const v = (keys.has('run') ? 3.2 : 1.75) * dt / len; f *= v; s *= v;
-      pos.x += -Math.sin(yaw) * f + Math.cos(yaw) * s; pos.z += -Math.cos(yaw) * f - Math.sin(yaw) * s;
+    const ahead = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0);
+    if (ahead && !climbing) {
+      const v = ahead * (keys.has('run') ? 3.2 : 1.75) * dt;
+      pos.x -= Math.sin(yaw) * v; pos.z -= Math.cos(yaw) * v;
       collide(pos, store.here); bob += dt * (keys.has('run') ? 11 : 7);
     }
   }
@@ -321,6 +333,6 @@ function frame(step) {
 }
 
 // Dev-only hook for playtesting from the console.
-if (import.meta.env.DEV) window.__store = { get plan() { return store; }, get mode() { return mode; }, get target() { return target; }, pos, info: view.renderer.info, music, frame, face(y, p = 0) { yaw = y; pitch = p; } };
+if (import.meta.env.DEV) window.__store = { get plan() { return store; }, get mode() { return mode; }, get target() { return target; }, get yaw() { return yaw; }, get keys() { return [...keys]; }, pos, info: view.renderer.info, music, frame, face(y, p = 0) { yaw = y; pitch = p; } };
 setTimeout(() => { if (music.on) music.prepare(); }, 600); // synthesise while the title is up
 boot().finally(() => view.renderer.setAnimationLoop(() => frame()));
