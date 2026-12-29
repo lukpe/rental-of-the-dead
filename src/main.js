@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { shelve, FAME, fame, runtime } from './films.js';
+import { shelve, runtime } from './films.js';
 import { coverCanvas } from './covers.js';
 import { drawTitle, TITLE_W } from './title.js';
 import { drawPad, PAD_W, PAD_H } from './pad.js';
@@ -155,7 +155,6 @@ function showCard(f) {
   $('detail-poster').src = coverCanvas(f).toDataURL(); $('detail-poster').alt = `Cover art for ${f.name}`;
   $('detail-title').textContent = f.name;
   $('detail-meta').textContent = [f.year, runtime(f.minutes), f.director].filter(Boolean).join(' · ');
-  $('detail-fame').textContent = `${'★'.repeat(1 + FAME.indexOf(fame(f)))} ${fame(f)}`;
   $('detail-genres').textContent = (f.genres ?? []).join(', ');
   $('detail-about').textContent = f.about ?? '';
   $('detail-link').href = f.uri;

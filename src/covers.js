@@ -1,6 +1,5 @@
 // VHS cover art. The picture is a scene composed for that film (designs.js); layout, typeface
 // and title treatment are dealt out so that no two films share the same combination.
-import { FAME, fame } from './films.js';
 import { DESIGNS } from './designs.js';
 import { SETTINGS, PROPS, parseScene, scenePalette, paintScene } from './scenes.js';
 
@@ -147,10 +146,9 @@ export function drawCover(film, g, ox = 0, oy = 0) {
   // Years of sun and nicotine
   box(0, 0, COVER_W, H, 'rgba(58,46,16,.13)');
 
-  // Rental strip: how well known the film is, and its year, always in the same place
+  // Rental strip: the year, always in the same place
   box(0, H, COVER_W, STRIP, '#0b0d0c');
-  g.textBaseline = 'middle'; g.font = 'bold 10px Arial, sans-serif'; g.textAlign = 'left'; g.fillStyle = '#e8c84a'; g.fillText('★'.repeat(1 + FAME.indexOf(fame(film))), 4, H + 8);
-  g.textAlign = 'right'; g.fillStyle = '#c9c4b0'; g.fillText(String(film.year ?? ''), 92, H + 8);
+  g.textBaseline = 'middle'; g.font = 'bold 10px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#c9c4b0'; g.fillText(String(film.year ?? ''), COVER_W / 2, H + 8);
   // Wear: scuffed edges and creases
   for (let i = 0; i < 24; i++) {
     g.fillStyle = r() < 0.5 ? 'rgba(235,228,205,.2)' : 'rgba(0,0,0,.28)';

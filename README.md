@@ -17,7 +17,7 @@ A first-person video store in the style of a PS1 horror game, running in the bro
 - **Sound**: a drone generated in the browser.
 - A few things that are best left for you to find.
 
-The stars on a cover are not a review score. They show how many Wikipedia languages cover the film: ★ hidden gem, ★★ well known, ★★★ famous.
+How well known a film is goes by how many Wikipedia languages have an article on it. It is not a review score.
 
 ## Controls
 

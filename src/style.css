@@ -37,7 +37,7 @@ aside h2{font-size:30px;font-weight:400;line-height:1.1;margin:0 34px 10px 0;tex
 .close{position:absolute;top:10px;right:10px;width:32px;height:32px;background:none;border:0;color:var(--muted);padding:0} .close:hover{color:var(--text)}
 #detail{inset:0;margin:auto;height:fit-content;width:min(880px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(0,288px) minmax(0,1fr);gap:24px;align-items:center}
 #detail-poster{width:100%;image-rendering:pixelated;border:1px solid #000;display:block}
-#detail p{margin:6px 0} #detail-meta{color:var(--muted)} #detail #detail-fame{color:var(--yellow)} #detail-genres,#detail-source{color:var(--muted)} #detail #detail-about{margin:14px 0} #detail #detail-source{margin-top:14px}
+#detail p{margin:6px 0} #detail-meta{color:var(--muted)} #detail-genres,#detail-source{color:var(--muted)} #detail #detail-about{margin:14px 0} #detail #detail-source{margin-top:14px}
 .actions{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline}
 .actions a,.actions button{color:var(--green);background:none;border:0;border-bottom:2px solid var(--green);padding:0;text-decoration:none}
 .actions a:hover,.actions button:hover:not(:disabled){color:#fff} .actions button:disabled{color:var(--muted);border-color:var(--line);cursor:default}
