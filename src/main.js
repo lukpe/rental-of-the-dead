@@ -25,9 +25,15 @@ let yaw = 0, pitch = 0, bob = 0, store = null, films = [], target = null, starte
 
 drawTitle($('logo'));
 const resize = () => {
-  const scale = view.resize(camera); // the pad shares the scene's pixel size
+  const scale = view.resize(camera);
   $('logo').style.width = `${Math.min(TITLE_W * (innerHeight < 800 ? 2 : Math.max(2, Math.round(scale))), innerWidth - 48)}px`;
-  $('pad-art').style.width = `${PAD_W * scale}px`; $('pad-art').style.height = `${PAD_H * scale}px`;
+  // The pad shares the scene's pixel size. On a phone it is larger, centred at the bottom,
+  // and the middle of the view moves up into the space that is left.
+  const phone = innerWidth <= 760, touch = matchMedia('(pointer: coarse)').matches;
+  const pad = phone ? 0.7 * Math.max(1, Math.floor(Math.min((innerWidth - 16) / PAD_W, innerHeight * 0.48 / PAD_H))) : touch ? Math.max(2, scale) : scale;
+  $('pad-art').style.width = `${PAD_W * pad}px`; $('pad-art').style.height = `${PAD_H * pad}px`;
+  const covered = phone ? PAD_H * pad + 12 : 0; document.documentElement.style.setProperty('--covered', `${covered}px`);
+  if (covered) camera.setViewOffset(canvas.width, canvas.height, 0, Math.round(covered / 2 / scale), canvas.width, canvas.height); else camera.clearViewOffset();
 };
 addEventListener('resize', resize); resize();
 
@@ -106,7 +112,11 @@ async function boot() {
 // The pointer is captured only while walking, so panels are always clickable.
 let releasing = false; // we asked for the release, so it is not the visitor pressing Esc
 const locked = () => document.pointerLockElement === canvas;
+// Never for touch: a phone may grant it, then drop it at the next tap, which would look like Esc.
+let touching = matchMedia('(pointer: coarse)').matches;
+addEventListener('pointerdown', e => { touching = e.pointerType !== 'mouse'; }, true);
 function capture() {
+  if (touching) return updateHint();
   // Refused when unavailable or too soon after Esc: say so, and drag-to-look still works.
   try { canvas.requestPointerLock()?.catch?.(updateHint); } catch { updateHint(); }
 }
@@ -116,7 +126,7 @@ function updateHint() {
   clearTimeout(hintTimer); $('hint').hidden = true;
   if (mode !== 'play' || locked()) return;
   hintTimer = setTimeout(() => { // give the browser a moment to grant capture first
-    $('hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to look around' : 'Click to capture the mouse, or drag to look';
+    $('hint').textContent = touching ? 'Drag to look around' : 'Click to capture the mouse, or drag to look';
     $('hint').hidden = false;
   }, 350);
 }
@@ -131,6 +141,7 @@ function setMode(next) {
   mode = next; keys.clear(); lightPad();
   $('start').hidden = mode !== 'title';
   $('hud').hidden = $('pad').hidden = mode === 'title';
+  $('pad').classList.toggle('panel-open', mode === 'detail' || mode === 'map');
   $('detail').hidden = mode !== 'detail'; $('map').hidden = mode !== 'map';
   $('crosshair').hidden = $('prompt').hidden = mode !== 'play';
   if (mode === 'play') { started = true; $('enter').textContent = 'Resume'; document.activeElement?.blur(); if (!locked()) capture(); }
@@ -143,7 +154,7 @@ document.addEventListener('pointerlockchange', () => {
   updateHint();
   if (locked()) { if (mode !== 'play') { releasing = true; document.exitPointerLock(); } return; } // granted after a panel opened
   const ours = releasing; releasing = false;
-  if (mode === 'play') { if (ours) capture(); else setMode('title'); } // Esc while walking = pause
+  if (mode === 'play') { if (ours || touching) capture(); else setMode('title'); } // Esc while walking = pause
 });
 $('detail-next').onclick = () => random();
 $('enter').onclick = () => setMode('play');
@@ -253,6 +264,7 @@ for (const [id, fn] of [['x', inspect], ['o', back], ['tri', map], ['sq', random
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, up);
   b.addEventListener('click', fn);
 }
+$('pad').addEventListener('contextmenu', e => e.preventDefault()); // holding a button down is walking, not a menu
 document.querySelectorAll('#pad [data-move]').forEach(d => {
   const stop = () => { keys.delete(d.dataset.move); lightPad(); };
   d.addEventListener('pointerdown', () => { if (mode === 'play') { keys.add(d.dataset.move); lightPad(); } });
