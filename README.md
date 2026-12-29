@@ -51,7 +51,7 @@ In the repository on GitHub, set **Settings → Pages → Source** to **GitHub A
 
 ## Change the films
 
-1. Edit `data/selection.txt`: one English Wikipedia article title per line.
+1. Edit `data/selection.txt`: one English Wikipedia article title per line. The rarer tapes, kept somewhere less obvious, are in `data/basement.txt`.
 2. Run `npm run import` to rebuild `public/data/films.json`. Replies are cached; `FRESH=1 npm run import` fetches everything again, and `REVIEW=1` lists weak descriptions.
 3. Optionally, write a better description in `data/blurbs.json` or compose a cover in `src/designs.js`. Films without one get a generated cover.
 

@@ -1,4 +1,4 @@
-// Easter eggs. Spoilers ahead: the monitor, the gumball machine, the cash register, the returns bin, the window.
+// Easter eggs. Spoilers ahead: the monitor, the gumball machine, the cash register, the returns bin, the window, the hanging TV.
 import * as THREE from 'three';
 import { ps1Material } from './ps1.js';
 import { rand } from './covers.js';
@@ -47,6 +47,20 @@ export function createReturns() {
       if (time < 0) { time = 0; return 'Something at the bottom of the returns bin shifts, and starts to climb.'; }
       return time < REACH_TIME ? 'It is feeling around for a tape. Or for you.' : 'The returns bin. Whatever is in there has gone quiet.';
     },
+  };
+}
+
+// The hanging TV: what the broadcast really says, as in They Live. A burst of static, then the next order.
+export const ORDERS = ['OBEY', 'CONSUME', 'WATCH TV', 'MARRY AND REPRODUCE', 'STAY ASLEEP', 'NO INDEPENDENT THOUGHT', 'CONFORM', 'BUY', 'SUBMIT', 'DO NOT QUESTION AUTHORITY', 'SLEEP', 'NO IMAGINATION'];
+const ORDER_TIME = 2.6, BURST = 0.35;
+export function createBroadcast() {
+  let time = -1;
+  return {
+    get on() { return time >= 0; },
+    // The order on screen now, or '' for static.
+    get order() { return time < 0 || time % ORDER_TIME < BURST ? '' : ORDERS[Math.floor(time / ORDER_TIME) % ORDERS.length]; },
+    tick(dt) { if (time >= 0) time += dt; },
+    use() { time = time < 0 ? 0 : -1; return time < 0 ? 'Only static again. You know what is under it now.' : 'The static clears. This is what it was saying all along.'; },
   };
 }
 
@@ -100,9 +114,17 @@ function paintDrawer(leaves) {
   return texture(cv);
 }
 
+function drawOrder(g, order) {
+  g.fillStyle = '#e6e6de'; g.fillRect(0, 0, WW, WH); g.fillStyle = '#0a0a0a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lines = order.replace('NO INDEP', 'NO\nINDEP').replace('DO NOT ', 'DO NOT\n').replace('AND REP', 'AND\nREP').split('\n').flatMap(l => (l.length > 11 ? l.split(' ') : [l])).flatMap(l => (order.length < 15 && l.length > 7 ? l.split(' ') : [l]));
+  let px = 40; const font = () => { g.font = `900 ${px}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; };
+  for (font(); px > 8 && (lines.length * px > WH - 6 || lines.some(l => g.measureText(l).width > WW - 8)); px--, font());
+  lines.forEach((l, i) => g.fillText(l, WW / 2, WH / 2 + 1 + (i - (lines.length - 1) / 2) * px));
+}
+
 // ---------- In the store ----------
-// `spots` are the interact entries they belong to: { monitor, gumball, register, windows: [{ note, from, to }] }.
-export function createSecrets({ group, crt, dark, counter, gumball, bin, hd, spots, interact, play = () => {} }) {
+// `spots` are the interact entries they belong to: { monitor, tv, gumball, register, windows: [{ note, from, to }] }.
+export function createSecrets({ group, crt, tvScreen, dark, counter, gumball, bin, hd, spots, interact, play = () => {} }) {
   const mesh = (geo, map, opts) => { const m = new THREE.Mesh(geo, ps1Material(map, opts)); group.add(m); return m; };
 
   // The well
@@ -120,6 +142,11 @@ export function createSecrets({ group, crt, dark, counter, gumball, bin, hd, spo
     }
     wg.putImageData(wellImage, 0, 0); wellMap.needsUpdate = true;
   }
+
+  // The hanging TV
+  const broadcast = createBroadcast(), [orderCanvas, og] = canvas(WW, WH), orderMap = texture(orderCanvas), tvLook = tvScreen.material.uniforms, tvUv = tvScreen.geometry.attributes.uv, tvPlainUv = tvUv.array.slice(), tvTint = tvLook.uColor.value.clone();
+  let order = '';
+  spots.tv.text = () => { play('clunk'); return broadcast.use(); };
 
   // The eyeball
   const machine = createMachine(), R = 0.062, start = { x: gumball.x - 0.17, y: 0.74 }, rest = gumball.x - 0.52;
@@ -180,7 +207,7 @@ export function createSecrets({ group, crt, dark, counter, gumball, bin, hd, spo
   }
 
   return {
-    machine, till, returns, hand: slot, wellGaze, faceGaze, eyeball, face, drawer, get well() { return well; },
+    machine, till, returns, hand: slot, wellGaze, faceGaze, eyeball, face, drawer, broadcast, get well() { return well; }, get order() { return order; },
     // `target` is what the visitor is looking at; call only while walking around.
     watch(dt, target, eye, dir) {
       wellGaze.look(target === spots.monitor, dt); till.look(target === spots.register, dt);
@@ -199,6 +226,12 @@ export function createSecrets({ group, crt, dark, counter, gumball, bin, hd, spo
       const map = well > 0 ? wellMap : staticMap;
       if (crt.material.uniforms.map.value !== map) { crt.material.uniforms.map.value = map; screenUv.array.set(plainUv); screenUv.needsUpdate = true; wellFrame = -1; }
       const f = calm ? Math.floor(well * 8) : Math.floor(t * 12); if (well > 0 && f !== wellFrame) { wellFrame = f; drawWell(f, calm); }
+
+      broadcast.tick(dt);
+      if (broadcast.order !== order) {
+        order = broadcast.order; tvLook.map.value = order ? orderMap : staticMap;
+        if (order) { drawOrder(og, order); orderMap.needsUpdate = true; tvLook.uColor.value.set(0xffffff); tvUv.array.set(tvPlainUv); tvUv.needsUpdate = true; } else tvLook.uColor.value.copy(tvTint);
+      }
 
       if (rolling >= 0) {
         rolling = calm ? 9 : rolling + dt; const k = Math.min(1, rolling / 1.9), out = 1 - (1 - k) ** 2;
@@ -225,6 +258,6 @@ export function createSecrets({ group, crt, dark, counter, gumball, bin, hd, spo
         face.scale.setScalar(0.86 + 0.14 * Math.min(1, shownAt / 7));
       }
     },
-    dispose() { for (const m of [wellMap, staticMap, cash, leaves]) m.dispose(); },
+    dispose() { for (const m of [wellMap, staticMap, orderMap, cash, leaves]) m.dispose(); },
   };
 }

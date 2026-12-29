@@ -1,49 +1,20 @@
 // Builds the three.js scene from a store plan (see layout.js).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { planStore, BOX, PITCH, ROWS, UNIT_H, ROOM_H } from './layout.js';
-import { coverAtlas, ATLAS_CAPACITY } from './posters.js';
 import { assignDesigns, rand } from './covers.js';
 import { textures, signTexture } from './textures.js';
+import { createKit, placed } from './kit.js';
 import { createSecrets } from './secrets.js';
-import { ps1Material, setLights, MAX_LIGHTS } from './ps1.js';
-
-const SEG = 0.45; // big surfaces are tessellated for vertex lighting and to tame affine warp
-const segs = v => Math.max(1, Math.ceil(v / SEG));
+import { buildBasement } from './basement.js';
+import { ps1Material, setLights, setAir, MAX_LIGHTS } from './ps1.js';
 
 export function buildStore(films, { play } = {}) {
   assignDesigns(films);
-  const plan = planStore(films);
+  const upstairs = films.filter(f => !f.shelf), plan = planStore(upstairs);
   const { room, props } = plan;
   const { hw, hd } = room;
-  const group = new THREE.Group();
+  const kit = createKit(), { group, interact, add, box, plane, single, note } = kit;
   const tex = textures();
-  const batches = new Map();
-  const interact = []; // { box, text }, where text may be a function
-  const add = (key, geo) => { if (!batches.has(key)) batches.set(key, []); batches.get(key).push(geo); };
-
-  // Box with world-scaled UVs (`fit` keeps 0–1 per face).
-  function box(key, w, h, d, x, y, z, { density = 1, fit = false, rotY = 0 } = {}) {
-    const geo = new THREE.BoxGeometry(w, h, d, segs(w), segs(h), segs(d));
-    if (rotY) geo.rotateY(rotY);
-    geo.translate(x, y, z);
-    if (!fit) {
-      const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
-      for (let i = 0; i < p.count; i++) {
-        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
-        if (ay > 0.5) uv.setXY(i, p.getX(i) * density, p.getZ(i) * density);
-        else uv.setXY(i, (ax > 0.5 ? p.getZ(i) : p.getX(i)) * density, p.getY(i) * density);
-      }
-    }
-    add(key, geo);
-  }
-  function plane(w, h, x, y, z, rotX, rotY, uScale = 1, vScale = 1) {
-    const geo = new THREE.PlaneGeometry(w, h, segs(w), segs(h));
-    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uScale, uv.getY(i) * vScale);
-    geo.rotateX(rotX); geo.rotateY(rotY); geo.translate(x, y, z); return geo;
-  }
-  const single = (geo, map, opts) => { const m = new THREE.Mesh(geo, ps1Material(map, opts)); group.add(m); return m; };
-  const note = (x, y, z, w, h, d, text) => { const n = { text, box: { min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] } }; interact.push(n); return n; };
   const spots = { windows: [] }; // where the easter eggs are
 
   // ---------- Shell ----------
@@ -75,22 +46,7 @@ export function buildStore(films, { play } = {}) {
     }
   }
 
-  // ---------- Films: one instanced mesh per atlas ----------
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  const filmMeshes = [], SHELVED = new THREE.Color(1, 1, 1), SEEN = new THREE.Color(0.3, 0.32, 0.34);
-  for (let i = 0; i < plan.slots.length; i += ATLAS_CAPACITY) {
-    const part = plan.slots.slice(i, i + ATLAS_CAPACITY);
-    const { texture, cells } = coverAtlas(part.map(s => s.film));
-    const geo = new THREE.BoxGeometry(BOX.w, BOX.h, BOX.d);
-    for (let k = 0; k < 16; k++) geo.attributes.uv.setX(k, 0.015); // sides smear the cover edge
-    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(cells.flat()), 4));
-    const mesh = new THREE.InstancedMesh(geo, ps1Material(texture, { atlas: true }), part.length);
-    part.forEach((s, k) => {
-      mesh.setMatrixAt(k, m4.compose(v.set(s.x, s.y, s.z), q.setFromAxisAngle(up, s.rotY), sc.set(s.scale, s.scale, s.scale === 1 ? 1 : 0.6)));
-      mesh.setColorAt(k, SHELVED); s.mesh = mesh; s.index = k;
-    });
-    mesh.frustumCulled = false; group.add(mesh); filmMeshes.push(mesh);
-  }
+  kit.stock(plan.slots);
 
   // ---------- Unlabelled tapes, spine out, wherever a shelf would be empty ----------
   const r = rand(4242), tapes = [], N = 6, tw = PITCH / N;
@@ -106,7 +62,7 @@ export function buildStore(films, { play } = {}) {
   if (tapes.length) {
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(tw * 0.9, 1, 0.11), ps1Material(tex.tape), tapes.length), c = new THREE.Color();
     tapes.forEach((t, i) => {
-      mesh.setMatrixAt(i, m4.compose(v.set(t.x, t.y, t.z), q.setFromAxisAngle(up, t.rotY), sc.set(1, t.h, 1)));
+      mesh.setMatrixAt(i, placed(t.x, t.y, t.z, t.rotY, 1, t.h, 1));
       mesh.setColorAt(i, c.setHSL([0.02, 0.1, 0.35, 0.58, 0.75][Math.floor(t.shade * 5)], 0.25, 0.2 + ((t.shade * 37) % 1) * 0.22));
     });
     mesh.frustumCulled = false; group.add(mesh);
@@ -123,7 +79,15 @@ export function buildStore(films, { play } = {}) {
   spots.monitor = note(c.x - 0.5, c.h + 0.19, c.z, 0.44, 0.38, 0.4, 'The monitor is on. There is only static.');
   spots.register = note(c.x + 0.12, c.h + 0.12, c.z, 0.36, 0.24, 0.34, 'The register is empty.');
   note(c.x + 0.6, c.h + 0.09, c.z, 0.24, 0.18, 0.2, 'Returned tapes. None of them were rewound.');
-  note(c.x, c.h / 2, c.z, c.w, c.h, c.d, 'The counter is thick with dust. Nobody has worked here for a long time.');
+  note(c.x, c.h / 2, c.z, c.w, c.h, c.d, 'The counter is thick with dust. Nobody has worked here for a long time. The floor behind it sounds hollow.');
+
+  // The hatch in the floor behind the counter
+  const hp = plan.hatch, lid = new THREE.Group(); lid.position.set(hp.x, 0.012, hp.z + hp.d / 2); group.add(lid);
+  for (const [w, d, x, z] of [[hp.w + 0.1, 0.05, hp.x, hp.z - hp.d / 2 - 0.025], [0.05, hp.d, hp.x - hp.w / 2 - 0.025, hp.z], [0.05, hp.d, hp.x + hp.w / 2 + 0.025, hp.z]]) box('metal', w, 0.03, d, x, 0.012, z);
+  single(plane(hp.w, hp.d, hp.x, 0.006, hp.z, -Math.PI / 2, 0), tex.shaft, { emissive: 0.5 });
+  const slab = (w, h, d, x, y, z, map, opts) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 1, 2).translate(x, y, z), ps1Material(map, opts)); lid.add(m); };
+  slab(hp.w, 0.035, hp.d, 0, 0.018, -hp.d / 2, tex.boards); slab(0.13, 0.02, 0.05, 0, 0.045, -hp.d + 0.1, tex.metal, { color: 0xffffff });
+  const hatch = note(hp.x, 0.03, hp.z, hp.w, 0.07, hp.d, null); hatch.label = 'A hatch in the floor'; hatch.goes = 'basement';
 
   const b = props.bin;
   box('metal', b.w, b.h, b.d, b.x, b.h / 2, b.z); box('dark', 0.03, 0.09, 0.36, b.x - b.w / 2 - 0.005, 0.74, b.z);
@@ -148,6 +112,7 @@ export function buildStore(films, { play } = {}) {
   const tv = { x: hw - 0.36, y: 2.06, z: -hd + 0.28 };
   box('dark', 0.5, 0.42, 0.42, tv.x, tv.y, tv.z); box('metal', 0.05, 0.05, 0.3, tv.x, tv.y - 0.24, tv.z - 0.12);
   const tvScreen = single(plane(0.4, 0.3, tv.x, tv.y, tv.z + 0.215, 0, 0), tex.static, { emissive: 1, color: 0x7d98a0 });
+  spots.tv = note(tv.x, tv.y, tv.z, 0.5, 0.42, 0.44, '');
 
   const neon = single(plane(1.36, 0.27, plan.spawn.x, 1.98, -hd + 0.02, 0, 0), signTexture(['RENTAL OF THE DEAD'], { w: 256, h: 40, px: 27, bg: '#0b0f0d', color: '#5bf08c' }), { emissive: 1 });
 
@@ -169,7 +134,7 @@ export function buildStore(films, { play } = {}) {
     carpet: [tex.carpet], ceiling: [tex.ceiling], wall: [tex.wall], metal: [tex.metal], dark: [tex.dark], wood: [tex.wood], carton: [tex.carton],
     plastic: [tex.plastic], gumballs: [tex.gumballs], rust: [tex.metal, { color: 0xc06a50 }], tapeStack: [tex.dark, { color: 0xffffff }],
   };
-  for (const [key, list] of batches) { group.add(new THREE.Mesh(mergeGeometries(list), ps1Material(...mats[key]))); list.forEach(g => g.dispose()); }
+  kit.finish(mats);
 
   // ---------- Lights ----------
   const lights = [], tubeGeo = new THREE.BoxGeometry(0.16, 0.05, 1.0);
@@ -194,23 +159,23 @@ export function buildStore(films, { play } = {}) {
     if (l.mode === 'tv') return 0.85 + 0.15 * Math.sin(t * 5 + l.phase);
     return 1;
   };
-  let staticFrame = -1, hovered = null;
-  const secrets = createSecrets({ group, crt, dark: tex.dark, counter: c, gumball: gb, bin: b, hd, spots, interact, play });
+  let staticFrame = -1, lidOpen = false, lidTurn = 0;
+  const secrets = createSecrets({ group, crt, tvScreen, dark: tex.dark, counter: c, gumball: gb, bin: b, hd, spots, interact, play });
 
-  return {
-    ...plan, group, interact, secrets,
-    update(t, eye, calm, dt = 0) {
+  const shop = {
+    ...plan, group, interact, films: upstairs, lights, underfoot: hatch, markSeen: kit.markSeen, hover: kit.hover,
+    air: { ambient: 0x1d2320, fog: 0x20261f, density: 0.17, flash: 2.3 },
+    update(t, eye, calm, dt) {
       secrets.update(dt, t, eye, calm);
+      const to = lidOpen ? 1.72 : 0; lidTurn = calm ? to : lidTurn + Math.sign(to - lidTurn) * Math.min(Math.abs(to - lidTurn), dt * 2.6); lid.rotation.x = lidTurn;
       for (const l of lights) {
         l.level = level(l, calm ? 0 : t);
         if (l.mesh) l.mesh.material.uniforms.uColor.value.setScalar(l.mode === 'neon' ? 0.25 + 0.75 * l.level : 0.12 + 0.8 * l.level);
       }
-      setLights(lights.length <= MAX_LIGHTS ? lights
-        : [...lights].sort((p, k) => Math.hypot(p.x - eye.x, p.z - eye.z) - Math.hypot(k.x - eye.x, k.z - eye.z)));
       const f = calm ? 0 : Math.floor(t * 12);
       if (f !== staticFrame) {
         staticFrame = f;
-        for (const s of secrets.well > 0 ? [tvScreen] : [crt, tvScreen]) {
+        for (const s of [crt, tvScreen].filter(s => !(s === crt ? secrets.well > 0 : secrets.order))) {
           const uv = s.geometry.attributes.uv, ox = (f * 0.37) % 1, oy = (f * 0.61) % 1;
           s.userData.uv ??= uv.array.slice();
           for (let i = 0; i < uv.count; i++) uv.setXY(i, s.userData.uv[i * 2] + ox, s.userData.uv[i * 2 + 1] + oy);
@@ -218,18 +183,27 @@ export function buildStore(films, { play } = {}) {
         }
       }
     },
-    // Tapes marked as seen go dark on the shelf.
-    markSeen(seen) {
-      for (const s of plan.slots) s.mesh.setColorAt(s.index, seen.has(s.film.id) ? SEEN : SHELVED);
-      for (const m of filmMeshes) m.instanceColor.needsUpdate = true;
+  };
+  const floors = { store: shop, basement: buildBasement(films.filter(f => f.shelf), tex) }, all = new THREE.Group();
+  all.add(shop.group, floors.basement.group);
+
+  // The floors share their coordinates: only the one the visitor is on exists for walking, aiming and drawing.
+  let here = shop;
+  function goTo(name) { here = floors[name]; for (const f of Object.values(floors)) f.group.visible = f === here; setAir(here.air); }
+  goTo('store');
+
+  return {
+    ...plan, group: all, secrets, floors, goTo, get here() { return here; },
+    openHatch(open) { lidOpen = open; },
+    update(t, eye, calm, dt = 0) {
+      here.update(t, eye, calm, dt);
+      setLights(here.lights.length <= MAX_LIGHTS ? here.lights
+        : [...here.lights].sort((p, k) => Math.hypot(p.x - eye.x, p.z - eye.z) - Math.hypot(k.x - eye.x, k.z - eye.z)));
     },
-    hover(slot) {
-      if (slot === hovered) return; hovered = slot;
-      for (const m of filmMeshes) m.material.uniforms.uHover.value = slot?.mesh === m ? slot.index : -1;
-    },
+    markSeen(seen) { for (const f of Object.values(floors)) f.markSeen(seen); },
     dispose() {
       secrets.dispose();
-      group.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.material.uniforms.map.value.dispose(); o.material.dispose(); if (o.isInstancedMesh) o.dispose(); });
+      all.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.material.uniforms.map.value.dispose(); o.material.dispose(); if (o.isInstancedMesh) o.dispose(); });
     },
   };
 }

@@ -1,12 +1,17 @@
 // npm run import
-// Builds public/data/films.json from data/selection.txt: facts from Wikidata (CC0), short
+// Builds public/data/films.json from data/selection.txt and data/basement.txt: facts from Wikidata (CC0), short
 // descriptions from Wikipedia (CC BY-SA) or data/blurbs.json (our own).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { premise, tags, yearOf } from '../src/films.js';
 
 const local = path => new URL(`../${path}`, import.meta.url);
-const wanted = [...new Set((await readFile(local('data/selection.txt'), 'utf8')).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')))];
+const lines = async path => (await readFile(local(path), 'utf8')).split('\n').map(l => l.trim()).filter(Boolean);
+const upstairs = [...new Set((await lines('data/selection.txt')).filter(l => !l.startsWith('#')))];
+// In the basement list a one-word heading names the shelf.
+const shelfOf = new Map(); let shelf = '';
+for (const l of await lines('data/basement.txt')) { if (l.startsWith('#')) shelf = l.match(/^# (\w+)$/)?.[1] ?? shelf; else shelfOf.set(l, shelf); }
+const wanted = [...upstairs, ...shelfOf.keys()];
 const blurbs = JSON.parse(await readFile(local('data/blurbs.json'), 'utf8').catch(() => '{}'));
 
 // Genres Wikidata does not have yet.
@@ -14,7 +19,11 @@ const extra = {
   'Night of the Demon': ['supernatural'], 'The Pit and the Pendulum (1961 film)': ['mystery'], 'Pulse (2001 film)': ['supernatural', 'ghost'], 'The Loved Ones (film)': ['splatter', 'teen'], 'The House of the Devil (2009 film)': ['supernatural'],
   'Bone Tomahawk': ['splatter', 'western drama'], 'The Void (2016 film)': ['monster', 'body horror'], 'A Dark Song': ['supernatural', 'occult'], 'A Quiet Place Part II': ['monster', 'science fiction'], 'The Sadness': ['splatter', 'zombie'],
   Skinamarink: ['supernatural', 'psychological'], 'Infested': ['monster'], 'A Quiet Place: Day One': ['monster', 'science fiction'], 'Until Dawn (film)': ['slasher', 'supernatural'], 'Faces of Death (2026 film)': ['slasher', 'thriller'],
+  'Blue Sunshine (film)': ['slasher', 'thriller'], 'Evil Dead Trap': ['slasher', 'splatter'], 'Singapore Sling (1990 film)': ['splatter', 'crime thriller'], 'Dark Waters (1993 film)': ['supernatural'], 'Gozu': ['mystery', 'comedy'],
+  'The Outwaters': ['found footage'], Hagazussa: ['folk horror', 'drama'], 'Mark of the Devil (1970 film)': ['exploitation', 'drama'],
 };
+// Directors Wikidata has wrong or not at all.
+const directed = { 'Phase IV (1974 film)': 'Saul Bass', Hagazussa: 'Lukas Feigelfeld', 'Spider Baby': 'Jack Hill', 'The Human Centipede (First Sequence)': 'Tom Six' };
 
 const headers = { 'User-Agent': 'video-store-list-importer/1.0', Accept: 'application/json' };
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -36,7 +45,7 @@ const groups = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (
 // Article → Wikidata item and introduction, twenty at a time
 async function articles() {
   const found = new Map();
-  for (const part of groups(wanted, 20)) {
+  for (const part of [...groups(upstairs, 20), ...groups([...shelfOf.keys()], 20)]) {
     const params = new URLSearchParams({ action: 'query', prop: 'extracts|pageprops', ppprop: 'wikibase_item', exintro: 1, explaintext: 1, exlimit: 20, redirects: 1, format: 'json', formatversion: 2, titles: part.join('|') });
     const { query: q } = await get(`https://en.wikipedia.org/w/api.php?${params}`);
     const next = new Map([...(q.normalized ?? []), ...(q.redirects ?? [])].map(r => [r.from, r.to])), page = new Map(q.pages.map(p => [p.title, p]));
@@ -67,8 +76,9 @@ for (const t of wanted) {
   if (films.some(o => o.id === id)) { problems.push(`twice: ${t}`); continue; }
   const lengths = f.minutes.map(Number).filter(m => m > 30 && m < 400), film = {
     id, name: p.title.replace(/\s*\([^()]*\b(?:film|movie|miniseries|video|series)\b[^()]*\)$/i, ''), year: yearOf(p.title, p.intro, Number(out.slice(0, 4))),
-    reach: f.reach, minutes: lengths.length ? Math.round(Math.min(...lengths)) : null, director: names(f.directors), genres: tags([...f.genres, ...(extra[t] ?? [])], p.intro),
+    reach: f.reach, minutes: lengths.length ? Math.round(Math.min(...lengths)) : null, director: directed[t] ?? names(f.directors), genres: tags([...f.genres, ...(extra[t] ?? [])], p.intro),
   };
+  if (shelfOf.has(t)) film.shelf = shelfOf.get(t); // kept in the basement
   if (blurbs[id]) film.about = blurbs[id]; // written for this project where the introduction has no plot
   else { const s = premise(p.intro); film.about = s.text; film.wiki = p.title; if (!s.sure) unsure.push(film); }
   films.push(film);

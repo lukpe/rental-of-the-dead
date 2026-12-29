@@ -39,9 +39,10 @@ export function premise(intro, limit = 340) {
 }
 
 // Shelf order: oldest decade first, then by year, best known first.
+// Films with a `shelf` are kept in the basement and come last.
 export function shelve(records) {
   return records.map(f => ({ ...f, section: f.year ? `${Math.floor(f.year / 10) * 10}s` : 'Undated', uri: `https://www.imdb.com/title/${f.id}/` }))
-    .sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999) || (b.reach ?? 0) - (a.reach ?? 0));
+    .sort((a, b) => !!a.shelf - !!b.shelf || (a.year ?? 9999) - (b.year ?? 9999) || (b.reach ?? 0) - (a.reach ?? 0));
 }
 
 // How well known a film is, going by how many Wikipedia languages have an article on it.

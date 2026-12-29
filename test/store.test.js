@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FAME, fame, premise, shelve, runtime, tags, yearOf } from '../src/films.js';
-import { planStore, collide, rayBox, RADIUS, EYE } from '../src/layout.js';
+import { planStore, planBasement, collide, rayBox, RADIUS, EYE } from '../src/layout.js';
 
 const fake = n => shelve(Array.from({ length: n }, (_, i) => ({ id: `tt${i}`, name: `Film ${i}`, year: 1922 + Math.floor(i / n * 104), reach: 5 + i % 60 })));
 const bundled = JSON.parse(await readFile(new URL('../public/data/films.json', import.meta.url), 'utf8'));
@@ -86,12 +86,26 @@ test('every film has its own cover scene and treatment', async () => {
   for (const f of fake(300)) { const { setting, items } = parseScene(generatedScene(f)); assert.ok(SETTINGS[setting] && items.every(i => PROPS[i.name])); }
 });
 test('a random film can be faced from where the visitor is put', () => {
-  const plan = planStore(shelve(bundled)), picks = new Set(plan.picks);
+  const plan = planStore(shelve(bundled).filter(f => !f.shelf)), picks = new Set(plan.picks);
   for (const s of plan.slots.filter(s => !picks.has(s))) {
     const p = collide({ x: s.x + s.s * 0.95, z: s.z }, plan), o = [p.x, EYE, p.z], v = [s.x - p.x, s.y - EYE, s.z - p.z], l = Math.hypot(...v), d = v.map(c => c / l), t = rayBox(o, d, s.box);
     assert.ok(t < 2.4 && plan.blockers.every(b => rayBox(o, d, b) > t), s.film.name);
     assert.ok(plan.slots.every(q => q === s || rayBox(o, d, q.box) >= t), `${s.film.name} is the one aimed at`);
   }
+});
+test('the basement: three stocked walls, and every film can be reached, faced and aimed at', () => {
+  const films = shelve(bundled).filter(f => f.shelf), plan = planBasement(films), { room } = plan;
+  assert.ok(films.length > 70); assert.deepEqual(new Set(plan.slots.map(s => s.film)), new Set(films));
+  assert.deepEqual(plan.signs.map(s => s.name), ['Controversial', 'Experimental', 'Obscure']); assert.ok(clear(plan.spawn, plan), 'the foot of the ladder is clear');
+  for (const s of plan.slots) {
+    assert.ok(s.box.min[0] > -room.hw && s.box.max[0] < room.hw && s.box.min[2] > -room.hd && s.box.max[2] < room.hd);
+    const p = collide({ x: s.x + Math.sin(s.rotY) * 0.95, z: s.z + Math.cos(s.rotY) * 0.95 }, plan), o = [p.x, EYE, p.z], v = [s.x - p.x, s.y - EYE, s.z - p.z], l = Math.hypot(...v), d = v.map(c => c / l), t = rayBox(o, d, s.box);
+    assert.ok(t < 2.4 && plan.blockers.every(b => rayBox(o, d, b) > t), s.film.name); assert.ok(plan.slots.every(q => q === s || rayBox(o, d, q.box) >= t), `${s.film.name} is the one aimed at`);
+    for (let k = 0; k <= 20; k++) assert.ok(clear({ x: plan.spawn.x + (p.x - plan.spawn.x) * k / 20, z: plan.spawn.z + (p.z - plan.spawn.z) * k / 20 }, plan), `${s.film.name} is a straight walk from the ladder`);
+  }
+});
+test('the hatch can be stood on and stays clear of the counter', () => {
+  for (const n of [5, 299, 900]) { const plan = planStore(fake(n)), h = plan.hatch, c = plan.props.counter; assert.ok(h.z - h.d / 2 > c.z + c.d / 2 && h.z + h.d / 2 < plan.room.hd); assert.ok(clear(h, plan)); }
 });
 test('music loops: audible, unclipped, seamless', async () => {
   const { renderDrone } = await import('../src/music.js');
@@ -131,6 +145,13 @@ test('easter eggs: gaze, gumball machine, till and returns bin', async () => {
   h.tick(5); assert.equal(h.out, false, 'nothing until it is used'); h.use(); assert.equal(h.out, true); h.tick(2); h.use(); assert.equal(h.time, 2, 'using it again does not restart it');
   h.tick(REACH_TIME); assert.equal(h.out, false); assert.match(h.use(), /quiet/); h.tick(1); assert.equal(h.out, false, 'only once');
   const b = createTill(); for (let i = 0; i < 4; i++) b.use(); assert.equal(b.state, 'leaves', 'or when touched');
+});
+test('the hanging TV: orders in a loop, static in between, off again', async () => {
+  const { createBroadcast, ORDERS } = await import('../src/secrets.js'), b = createBroadcast(), got = [];
+  b.tick(9); assert.equal(b.order, '', 'only static until it is used'); b.use(); assert.ok(b.on && b.order === '');
+  for (let i = 0; i < 1000; i++) { b.tick(0.05); if (b.order !== got.at(-1)) got.push(b.order); }
+  const shown = got.filter(Boolean); assert.deepEqual(shown.slice(0, ORDERS.length + 2), [...ORDERS, ...ORDERS.slice(0, 2)]); assert.deepEqual(ORDERS.slice(0, 2), ['OBEY', 'CONSUME']);
+  b.use(); assert.ok(!b.on && b.order === '');
 });
 test('the bitmap font has every character the films need', async () => {
   const b = await readFile(new URL('../src/rental.ttf', import.meta.url)), tables = Array.from({ length: b.readUInt16BE(4) }, (_, i) => 12 + i * 16);

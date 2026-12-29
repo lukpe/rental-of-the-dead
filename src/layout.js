@@ -131,6 +131,8 @@ export function planStore(films) {
     gumball: { x: hw - 0.24, z: hd - 2.1, w: 0.32, d: 0.32, h: 1.2 },
     cartons: { x: -hw + 0.27, z: -hd + 0.27, w: 0.5, d: 0.5, h: 0.95 },
   };
+  // Behind the counter, against the front wall
+  const hatch = { x: props.counter.x, z: hd - 0.36, w: 0.72, d: 0.56 };
   const spawn = { x: aisles[Math.floor(aisles.length / 2)], z: hd - 0.55, yaw: 0 };
 
   const colliders = [
@@ -142,7 +144,37 @@ export function planStore(films) {
     ...units.map(u => aabb(u.x, UNIT_H / 2, zMid, u.depth - 2 * BOX.d - 0.1, UNIT_H, run)),
     ...Object.values(props).map(p => aabb(p.x, p.h / 2, p.z, p.w, p.h, p.d)),
   ];
-  return { room, units, aisles, slots, fillers, signs, dividers, places, picks, props, spawn, colliders, blockers };
+  return { room, units, aisles, slots, fillers, signs, dividers, places, picks, props, hatch, spawn, colliders, blockers };
+}
+
+// The basement: a wall of wooden shelves for each `shelf` name, on the left, ahead and on the right.
+const WOOD_D = 0.26, CORNER = 0.12, MID = 0.1, POST = 0.1, SOUTH = 1.45;
+export function planBasement(films) {
+  const names = [...new Set(films.map(f => f.shelf))].sort(), walls = [0, 1, 2].map(k => films.filter(f => Math.min(names.indexOf(f.shelf), 2) === k));
+  const cols = Math.max(3, Math.ceil(Math.max(...walls.map(w => w.length)) / ROWS.length / 2)), width = cols * PITCH + POST, run = 2 * width + MID;
+  const hw = run / 2 + WOOD_D + CORNER, hd = (WOOD_D + CORNER + run + SOUTH) / 2, zMid = -hd + WOOD_D + CORNER + run / 2;
+  const room = { width: 2 * hw, depth: 2 * hd, hw, hd, height: 2.2 };
+  const units = [], slots = [], signs = [];
+  [[-hw, zMid, Math.PI / 2], [0, -hd, 0], [hw, zMid, -Math.PI / 2]].forEach(([wx, wz, rotY], k) => {
+    const nx = Math.round(Math.sin(rotY)), nz = Math.round(Math.cos(rotY)); // out of the wall; left to right is (nz, -nx)
+    const at = (u, out) => ({ x: wx + nx * out + nz * u, z: wz + nz * out - nx * u });
+    for (const e of [-1, 1]) units.push({ ...at(e * (width + MID) / 2, WOOD_D / 2), rotY, width, depth: WOOD_D });
+    walls[k].forEach((film, i) => {
+      const c = i % (2 * cols), right = c >= cols, u = (right ? 1 : -1) * (width + MID) / 2 + (c % cols - (cols - 1) / 2) * PITCH;
+      const p = at(u, WOOD_D - BOX.d / 2 - 0.02), y = ROWS[ROWS.length - 1 - Math.floor(i / (2 * cols))] + BOX.h / 2;
+      slots.push({ ...p, y, s: nx, rotY, scale: 1, film, box: aabb(p.x, y, p.z, nx ? BOX.d : PITCH, BOX.h, nx ? PITCH : BOX.d) });
+    });
+    if (walls[k].length) signs.push({ ...at(0, WOOD_D + 0.01), rotY, width: 1.05, name: names[k] });
+  });
+  const props = {
+    ladder: { x: 0, z: hd - 0.12, w: 0.5, d: 0.1, h: 2.2 },
+    boiler: { x: hw - 0.42, z: hd - 0.4, w: 0.6, d: 0.6, h: 1.4 },
+    crates: { x: -hw + 0.4, z: hd - 0.36, w: 0.54, d: 0.5, h: 0.9 },
+  };
+  const colliders = [...units.map(u => { const w = u.rotY ? u.depth : u.width + MID, d = u.rotY ? u.width + MID : u.depth; return { minX: u.x - w / 2, maxX: u.x + w / 2, minZ: u.z - d / 2, maxZ: u.z + d / 2 }; }),
+    ...Object.values(props).map(p => ({ minX: p.x - p.w / 2, maxX: p.x + p.w / 2, minZ: p.z - p.d / 2, maxZ: p.z + p.d / 2 }))];
+  const blockers = [props.boiler, props.crates].map(p => aabb(p.x, p.h / 2, p.z, p.w - 0.06, p.h - 0.06, p.d - 0.06));
+  return { room, units, slots, signs, props, colliders, blockers, bulb: { x: 0, z: zMid + 0.1 }, spawn: { x: 0, z: hd - 0.55, yaw: 0 } };
 }
 
 // Push a circle out of the shelving, then keep it inside the walls.

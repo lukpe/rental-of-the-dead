@@ -34,13 +34,13 @@ addEventListener('resize', resize); resize();
 // ---------- Data ----------
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function stats() {
-  const years = films.map(f => f.year).filter(Boolean);
-  const n = films.filter(f => seen.has(f.id)).length;
-  return `${plural(films.length, 'film')} · ${Math.min(...years)} to ${Math.max(...years)}${n ? ` · ${n} seen` : ''}`;
+  const list = store.here.films, years = list.map(f => f.year).filter(Boolean);
+  const n = list.filter(f => seen.has(f.id)).length;
+  return `${plural(list.length, 'film')} · ${Math.min(...years)} to ${Math.max(...years)}${n ? ` · ${n} seen` : ''}${store.here.title ? ` · ${store.here.title}` : ''}`;
 }
 const seen = loadSeen(); let filter = { ...ANY };
 function showPicks() {
-  const n = pool(films, filter, seen).length, all = films.filter(f => matches(f, filter)).length, skipped = all - n, d = describe(filter);
+  const list = store.here.films, n = pool(list, filter, seen).length, all = list.filter(f => matches(f, filter)).length, skipped = all - n, d = describe(filter);
   $('start-stats').textContent = $('hud-stats').textContent = stats();
   $('hud-filter').textContent = d && `Random: ${d}`;
   $('filter-count').textContent = !all ? 'No film matches. Loosen a filter.' : !n ? `You have seen ${all === 1 ? 'the only match' : `all ${all} matches`}. Loosen a filter.`
@@ -77,15 +77,21 @@ function open(records) {
   films = shelve(records); store = buildStore(films, { play: music.play }); scene.add(store.group);
   pos.x = store.spawn.x; pos.z = store.spawn.z; yaw = store.spawn.yaw; pitch = -0.05;
   $('enter').disabled = false;
-  $('place-list').replaceChildren(...store.places.map(p => {
+  const placeButtons = store.places.map(p => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span');
     b.type = 'button'; b.textContent = p.name; n.textContent = plural(p.count, 'film'); b.append(' ', n);
-    b.onclick = () => { pos.x = p.x; pos.z = p.z; yaw = p.yaw; pitch = -0.2; setMode('play'); };
+    b.onclick = () => { if (store.here !== store.floors.store) goTo('store'); pos.x = p.x; pos.z = p.z; yaw = p.yaw; pitch = -0.2; setMode('play'); };
     li.append(b); return li;
-  }));
+  });
+  $('place-list').replaceChildren(...placeButtons);
   const c = choices(films), fill = (id, any, list, label = x => x) => $(id).replaceChildren(new Option(any, ''), ...list.map(x => new Option(label(x), x)));
   fill('filter-genre', 'Any genre', c.genres); fill('filter-decade', 'Any decade', c.decades); fill('filter-fame', 'Famous or not', c.fames);
   filter = loadFilter(films); showPicks(); store.markSeen(seen);
+}
+// Move to the other floor, to the foot of the ladder or beside the hatch.
+function goTo(name) {
+  store.goTo(name); const at = name === 'store' ? { x: store.hatch.x, z: store.hatch.z, yaw: 0 } : store.here.spawn;
+  pos.x = at.x; pos.z = at.z; collide(pos, store.here); yaw = at.yaw; pitch = -0.05; target = null; store.openHatch(false); showPicks();
 }
 async function boot() {
   try {
@@ -160,21 +166,32 @@ const inspect = () => {
   if (mode === 'detail') return setMode('play');
   if (mode !== 'play') return;
   if (!target) return say('There is nothing within reach.');
+  if (target.goes) return climb(target.goes);
   if (target.text) return say(typeof target.text === 'function' ? target.text() : target.text);
   showCard(target.film);
 };
 // Walk the visitor to a random tape, let it slide off the shelf, then open its card.
 const shown = new Set(); let randomTimers = [];
-const stopRandom = () => { randomTimers.forEach(clearTimeout); randomTimers = []; $('fade').classList.remove('on'); };
+let climbing = false;
+const stopRandom = () => { randomTimers.forEach(clearTimeout); randomTimers = []; climbing = false; $('fade').classList.remove('on'); };
+function climb(name) {
+  if (climbing) return;
+  const down = name === 'basement', wait = calm ? 0 : down ? 800 : 0;
+  stopRandom(); climbing = true; keys.clear(); lightPad(); music.play('hatch'); if (down) store.openHatch(true);
+  randomTimers.push(setTimeout(() => $('fade').classList.add('on'), wait), setTimeout(() => {
+    goTo(name); climbing = false; randomTimers = []; $('fade').classList.remove('on');
+    if (down) say('Your flashlight dies. One bulb is still burning.');
+  }, wait + (calm ? 0 : 450)));
+}
 function random() {
   if (!store || mode === 'title') return;
-  const film = draw(films, filter, seen, shown);
+  const here = store.here, film = draw(here.films, filter, seen, shown); // from the floor the visitor is on
   if (!film) return setMode('map'); // the panel says why, and has the filters to loosen
-  const pick = store.slots.find(s => s.film === film && !store.picks.includes(s)); // not its framed cover
+  const pick = here.slots.find(s => s.film === film && !here.picks.includes(s)); // not its framed cover
   stopRandom(); if (mode !== 'play') setMode('play');
   $('fade').classList.add('on');
   randomTimers.push(setTimeout(() => {
-    pos.x = pick.x + pick.s * 0.95; pos.z = pick.z; collide(pos, store);
+    pos.x = pick.x + Math.sin(pick.rotY) * 0.95; pos.z = pick.z + Math.cos(pick.rotY) * 0.95; collide(pos, here);
     yaw = Math.atan2(pos.x - pick.x, pos.z - pick.z); pitch = Math.atan2(pick.y - EYE, Math.hypot(pos.x - pick.x, pos.z - pick.z));
     $('fade').classList.remove('on');
   }, calm ? 0 : 170), setTimeout(() => { randomTimers = []; if (mode === 'play') showCard(pick.film); }, calm ? 500 : 1300));
@@ -248,9 +265,12 @@ const dir = new THREE.Vector3(), right = new THREE.Vector3();
 function aim() {
   const o = camera.position.toArray(), d = dir.toArray();
   let best = REACH, hit = null;
-  for (const b of store.blockers) best = Math.min(best, rayBox(o, d, b) + 0.02);
-  for (const s of store.slots) { const t = rayBox(o, d, s.box); if (t < best) { best = t; hit = s; } }
-  for (const s of store.interact) { const t = rayBox(o, d, s.box); if (t < best) { best = t; hit = s; } }
+  for (const b of store.here.blockers) best = Math.min(best, rayBox(o, d, b) + 0.02);
+  for (const s of store.here.slots) { const t = rayBox(o, d, s.box); if (t < best) { best = t; hit = s; } }
+  for (const s of store.here.interact) { const t = rayBox(o, d, s.box); if (t < best) { best = t; hit = s; } }
+  // Standing on the hatch, looking down is enough: it is too close to aim at.
+  const u = store.here.underfoot;
+  if (u && !hit?.film && pitch < -0.8 && pos.x > u.box.min[0] && pos.x < u.box.max[0] && pos.z > u.box.min[2] && pos.z < u.box.max[2]) return u;
   return hit;
 }
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -264,10 +284,10 @@ function frame(step) {
     yaw += ((keys.has('turnL') ? 1 : 0) - (keys.has('turnR') ? 1 : 0)) * 1.9 * dt;
     let f = (keys.has('up') ? 1 : 0) - (keys.has('down') ? 1 : 0), s = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
     const len = Math.hypot(f, s);
-    if (len) {
+    if (len && !climbing) {
       const v = (keys.has('run') ? 3.2 : 1.75) * dt / len; f *= v; s *= v;
       pos.x += -Math.sin(yaw) * f + Math.cos(yaw) * s; pos.z += -Math.cos(yaw) * f - Math.sin(yaw) * s;
-      collide(pos, store); bob += dt * (keys.has('run') ? 11 : 7);
+      collide(pos, store.here); bob += dt * (keys.has('run') ? 11 : 7);
     }
   }
   const sway = mode === 'title' && !started && !calm ? Math.sin(t * 0.25) * 0.22 : 0;
@@ -276,15 +296,14 @@ function frame(step) {
   camera.getWorldDirection(dir); right.set(Math.cos(yaw + sway), 0, -Math.sin(yaw + sway));
   shared.uFlashPos.value.copy(camera.position).addScaledVector(right, 0.14); shared.uFlashPos.value.y -= 0.22;
   shared.uFlashDir.value.copy(dir).multiplyScalar(2.2).addScaledVector(right, -0.14); shared.uFlashDir.value.y += 0.22; shared.uFlashDir.value.normalize();
-  shared.uFlash.value = 2.3;
 
   if (mode === 'play') {
     const next = aim(); if (next !== target) saying = '';
-    target = next; store.hover(target?.film ? target : null);
+    target = next; store.here.hover(target?.film ? target : null);
     const film = target?.film;
-    setText($('prompt'), saying || (film ? `${film.name}${film.year ? ` (${film.year})` : ''}${seen.has(film.id) ? ' · seen' : ''}` : ''));
+    setText($('prompt'), saying || (film ? `${film.name}${film.year ? ` (${film.year})` : ''}${seen.has(film.id) ? ' · seen' : ''}` : target?.label ?? ''));
     $('crosshair').classList.toggle('on', !!target);
-    store.secrets.watch(real, target, camera.position, dir);
+    if (store.here === store.floors.store) store.secrets.watch(real, target, camera.position, dir);
   }
   store.update(t, camera.position, calm, real);
   view.render(scene, camera, calm);

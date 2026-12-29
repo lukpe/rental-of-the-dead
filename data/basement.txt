@@ -1,0 +1,95 @@
+# The films in the basement: one English Wikipedia article title per line, under the shelf it belongs on.
+# After changing this file, run: npm run import
+
+# Obscure
+Matango
+Spider Baby
+The Cremator
+Let's Scare Jessica to Death
+Daughters of Darkness
+The Asphyx
+Ganja & Hess
+Messiah of Evil
+The Baby (film)
+Blue Sunshine (film)
+The Witch Who Came from the Sea
+Alucarda
+Death Bed: The Bed That Eats
+Long Weekend (1978 film)
+Tourist Trap (1979 film)
+Next of Kin (1982 film)
+Street Trash
+Evil Dead Trap
+Sweet Home (1989 film)
+Santa Sangre
+Baby Blood
+The Reflecting Skin (film)
+Ghostwatch
+Dark Waters (1993 film)
+Marebito (film)
+Calvaire (film)
+The Poughkeepsie Tapes
+Hagazussa
+Possum (film)
+
+# Experimental
+A Page of Madness
+The Fall of the House of Usher (1928 French film)
+Un Chien Andalou
+Phase IV (1974 film)
+Alice (1988 film)
+Begotten (film)
+Singapore Sling (1990 film)
+Der Todesking
+964 Pinocchio
+Tetsuo II: Body Hammer
+Clean, Shaven
+Rubber's Lover
+Little Otik
+Trouble Every Day (film)
+Gozu
+Haze (2005 film)
+Taxidermia
+Inland Empire (film)
+Amer (film)
+Beyond the Black Rainbow
+Rubber (2010 film)
+The Strange Color of Your Body's Tears
+Under the Skin (2013 film)
+Kuso (film)
+The Wolf House
+Luz (2018 film)
+Mad God
+Enys Men
+The Outwaters
+
+# Controversial
+Blood Feast
+Mark of the Devil (1970 film)
+Thriller – A Cruel Picture
+Salò, or the 120 Days of Sodom
+Snuff (film)
+Island of Death (film)
+Bloodsucking Freaks
+Last House on Dead End Street
+I Spit on Your Grave
+Faces of Death
+The Driller Killer
+Maniac (1980 film)
+Cannibal Ferox
+Nightmare (1981 film)
+The New York Ripper
+Silent Night, Deadly Night
+Guinea Pig 2: Flower of Flesh and Blood
+Nekromantik
+Men Behind the Sun
+Man Bites Dog (film)
+The Untold Story
+Ichi the Killer (film)
+Visitor Q
+Irréversible
+August Underground
+The Human Centipede (First Sequence)
+Grotesque (2009 film)
+A Serbian Film
+The House That Jack Built (2018 film)

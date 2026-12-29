@@ -58,6 +58,16 @@ export const textures = () => ({
     for (let y = 0; y < 64; y += 2) { g.fillStyle = `rgba(${r() < 0.5 ? '20,12,6' : '110,78,48'},${r() * 0.4})`; g.fillRect(0, y, 64, 1 + r() * 2); }
     stain(g, 40, 30, 14, '10,6,4', 0.6); noise(g, r, 64, 64, 300, 0.3);
   }),
+  // The basement: damp stone, stained concrete, a drain, and the hatch seen shut and open
+  stone: make(96, 96, 83, (g, r) => {
+    g.fillStyle = '#2b2a26'; g.fillRect(0, 0, 96, 96);
+    for (let y = 0, k = 0; y < 96; y += 12, k++) for (let x = -(k % 2) * 12; x < 96; x += 24) { g.fillStyle = ['#6d675b', '#5e594f', '#78705f', '#544f47'][Math.floor(r() * 4)]; g.fillRect(x + 1, y + 1, 22, 10); }
+    drips(g, r, 96, 96, 14, '16,20,12', 0.6); stain(g, 22, 70, 22, '26,38,18', 0.6); stain(g, 74, 30, 16, '10,8,6', 0.6); noise(g, r, 96, 96, 1300, 0.35);
+  }),
+  concrete: make(64, 64, 89, (g, r) => { g.fillStyle = '#5a564d'; g.fillRect(0, 0, 64, 64); stain(g, 40, 22, 16, '20,16,10', 0.6); stain(g, 14, 50, 12, '44,18,10', 0.4); g.fillStyle = '#26231f'; for (let x = 0, y = 34; x < 64; x += 2) { g.fillRect(x, y, 2, 1); y += Math.floor(r() * 3) - 1; } noise(g, r, 64, 64, 900, 0.4); }),
+  drain: make(32, 32, 97, (g, r) => { g.fillStyle = '#4b4a45'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#050505'; for (let x = 4; x < 28; x += 5) g.fillRect(x, 4, 3, 24); noise(g, r, 32, 32, 160, 0.4); }),
+  boards: make(64, 64, 101, (g, r) => { for (let x = 0; x < 64; x += 16) { g.fillStyle = ['#6a4a2e', '#5b3f27', '#74522f', '#604329'][x / 16]; g.fillRect(x, 0, 16, 64); g.fillStyle = '#1a1009'; g.fillRect(x, 0, 1, 64); } g.fillStyle = '#3b2817'; g.fillRect(0, 9, 64, 7); g.fillRect(0, 48, 64, 7); noise(g, r, 64, 64, 420, 0.35); }),
+  shaft: make(32, 32, 103, g => { g.fillStyle = '#020202'; g.fillRect(0, 0, 32, 32); for (const [y, k] of [[27, 80], [20, 52], [14, 30], [9, 14]]) { g.fillStyle = `rgb(${k},${k * 0.75},${k * 0.5})`; g.fillRect(9, y, 14, 2); g.fillRect(8, y - 5, 1, 7); g.fillRect(23, y - 5, 1, 7); } }),
   carton: make(32, 32, 43, (g, r) => { g.fillStyle = '#7a6040'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#978463'; g.fillRect(13, 0, 6, 32); noise(g, r, 32, 32, 220, 0.35); }),
   plastic: make(32, 32, 47, (g, r) => { g.fillStyle = '#8b8873'; g.fillRect(0, 0, 32, 32); noise(g, r, 32, 32, 200, 0.25); g.fillStyle = '#4c4a3e'; for (let y = 4; y < 14; y += 3) g.fillRect(4, y, 24, 1); }),
   white: make(4, 4, 1, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 4, 4); }),
@@ -92,10 +102,10 @@ export const textures = () => ({
   }),
 });
 
-export function signTexture(lines, { w = 128, h = 32, bg = '#17201b', color = '#7fd08d', border = '#0a0d0b', px = 20, seed = 3 } = {}) {
+export function signTexture(lines, { w = 128, h = 32, bg = '#17201b', color = '#7fd08d', border = '#0a0d0b', px = 20, seed = 3, face = '"Arial Narrow", Arial' } = {}) {
   return make(w, h, seed + lines.join('').length, (g, r) => {
     if (bg) { g.fillStyle = border; g.fillRect(0, 0, w, h); g.fillStyle = bg; g.fillRect(2, 2, w - 4, h - 4); }
-    g.fillStyle = color; g.font = `bold ${px}px "Arial Narrow", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = color; g.font = `bold ${px}px ${face}, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + 1 + (i - (lines.length - 1) / 2) * (px + 2), w - 8));
     if (bg) noise(g, r, w, h, w * h / 14, 0.45);
   });

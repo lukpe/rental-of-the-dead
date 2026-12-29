@@ -91,6 +91,11 @@ export function setLights(lights) {
   }
 }
 
+// The mood of a floor: { ambient, fog, density, flash }, where flash is the strength of the flashlight.
+export function setAir({ ambient, fog, density, flash }) {
+  shared.uAmbient.value.set(ambient); shared.uFog.value.set(fog); shared.uFogDensity.value = density; shared.uFlash.value = flash;
+}
+
 export function createRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
