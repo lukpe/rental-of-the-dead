@@ -1,9 +1,10 @@
-// Easter eggs. Spoilers ahead: the monitor, the gumball machine, the cash register, the returns bin, the window, the hanging TV.
+// Easter eggs. Spoilers ahead: the monitor, the gumball machine, the cash register, the returns bin, the window, the hanging TV, the boiler.
 import * as THREE from 'three';
 import { ps1Material } from './ps1.js';
 import { rand } from './covers.js';
+import { paintZombie, createGlass, ZW, ZH } from './zombie.js';
 
-export const WELL_AFTER = 60, FACE_AFTER = 25, TURNS = 10; // seconds, seconds, turns of the handle
+export const WELL_AFTER = 15, WELL_STAYS = 15, FACE_AFTER = 10, FACE_STAYS = 4.5, TURNS = 10; // seconds, and turns of the handle
 
 // Counts how long something has been looked at. Short glances away (`grace`) are forgiven.
 export function createGaze(needed, grace) {
@@ -13,6 +14,20 @@ export function createGaze(needed, grace) {
     look(on, dt) {
       if (on) { held = Math.min(needed, held + dt); away = 0; } else if ((away += dt) > grace) held = 0;
       return held >= needed;
+    },
+    reset() { held = away = 0; },
+  };
+}
+// Something that shows itself after a long look, stays a while and is gone. It can come back after
+// another long look. A `shy` one also leaves as soon as the visitor turns away.
+export function createApparition(after, grace, stays, shy = false) {
+  const gaze = createGaze(after, grace); let time = -1, away = 0;
+  const end = () => { time = -1; away = 0; gaze.reset(); };
+  return {
+    get held() { return gaze.held; }, get here() { return time >= 0; }, get time() { return time; },
+    look(on, dt) {
+      if (time < 0) { if (gaze.look(on, dt)) time = 0; } else { time += dt; away = on ? 0 : away + dt; if (time >= stays || (shy && away > grace)) end(); }
+      return time >= 0;
     },
   };
 }
@@ -64,8 +79,21 @@ export function createBroadcast() {
   };
 }
 
+// The boiler in the basement: a glove with knives for fingers falls out of the grate, once.
+export const FALL_TIME = 0.95;
+export function createBoiler() {
+  let time = -1;
+  return {
+    get opened() { return time >= 0; }, get time() { return time; }, get landed() { return time >= FALL_TIME; },
+    tick(dt) { if (time >= 0) time = Math.min(FALL_TIME, time + dt); },
+    use() {
+      if (time < 0) { time = 0; return 'The grate drops open. Something falls out.'; }
+      return 'The boiler is warm now. It was cold a minute ago.';
+    },
+  };
+}
+
 // ---------- Pictures ----------
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function canvas(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d', { willReadFrequently: true })]; }
 function texture(cv) { const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
 
@@ -80,18 +108,6 @@ function paintWell() {
   for (let y = 42; y < 60; y += 4) for (let x = 33 + (y % 8 ? 0 : 3); x < 62; x += 6) { box('#4d5653', x, y, 5, 1); box('#59635f', x, y, 1, 4); }
   ring(40, 16, 4.6, '#b9c3bd'); ring(40, 12.5, 3, '#050707');
   return g.getImageData(0, 0, WW, WH).data;
-}
-function paintFace() {
-  const [, g] = canvas(64, 80), r = rand(1968), oval = (c, x, y, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
-  oval('#3a423c', 32, 38, 25, 36); oval('#7d8874', 32, 38, 22, 33); oval('#8f9983', 29, 26, 15, 16); // skull
-  oval('#59614f', 17, 48, 5, 11); oval('#59614f', 47, 48, 5, 11); // sunken cheeks
-  oval('#14130f', 22, 33, 8, 8); oval('#14130f', 43, 34, 7, 9); oval('#d9dcc4', 23, 34, 3, 3); oval('#d9dcc4', 42, 35, 2.6, 2.6); oval('#1a1a14', 23, 34, 1, 1); oval('#1a1a14', 42, 35, 1, 1);
-  g.fillStyle = '#1d1a14'; g.beginPath(); g.moveTo(32, 40); g.lineTo(28, 50); g.lineTo(36, 50); g.fill();
-  oval('#120c0a', 33, 60, 13, 7); g.fillStyle = '#b3ab86'; for (let i = 0; i < 7; i++) if (i !== 2) { g.fillRect(22 + i * 3.4, 54 + (i % 2), 2, 4); if (i % 3) g.fillRect(22 + i * 3.4, 62, 2, 3); }
-  g.fillStyle = '#4b2019'; g.fillRect(38, 64, 3, 11); g.fillRect(26, 65, 2, 7); g.fillRect(46, 16, 7, 3); g.fillRect(48, 19, 3, 8); // blood, a split scalp
-  g.fillStyle = '#23261f'; for (let i = 0; i < 26; i++) g.fillRect(10 + r() * 44, 3 + r() * 5, 1, 5 + r() * 14); // thin wet hair
-  const d = g.getImageData(0, 0, 64, 80); for (let i = 0; i < d.data.length; i += 4) { const k = (r() - 0.5) * 26; for (let c = 0; c < 3; c++) d.data[i + c] = d.data[i + c] * 0.72 + 30 + k; } // seen through fogged glass
-  return d.data;
 }
 function paintEye() {
   const [cv, g] = canvas(64, 32), r = rand(10); g.fillStyle = '#ddd6c0'; g.fillRect(0, 0, 64, 32);
@@ -128,7 +144,7 @@ export function createSecrets({ group, crt, tvScreen, dark, counter, gumball, bi
   const mesh = (geo, map, opts) => { const m = new THREE.Mesh(geo, ps1Material(map, opts)); group.add(m); return m; };
 
   // The well
-  const wellGaze = createGaze(WELL_AFTER, 3), scene = paintWell(), [wellCanvas, wg] = canvas(WW, WH), wellMap = texture(wellCanvas), wellImage = wg.createImageData(WW, WH);
+  const wellGaze = createApparition(WELL_AFTER, 3, WELL_STAYS), scene = paintWell(), [wellCanvas, wg] = canvas(WW, WH), wellMap = texture(wellCanvas), wellImage = wg.createImageData(WW, WH);
   const staticMap = crt.material.uniforms.map.value, screenUv = crt.geometry.attributes.uv, plainUv = screenUv.array.slice(), noise = rand(7);
   let well = 0, wellFrame = -1;
   const monitorText = spots.monitor.text;
@@ -196,13 +212,18 @@ export function createSecrets({ group, crt, tvScreen, dark, counter, gumball, bi
   }
 
   // The face at the window
-  const faceGaze = createGaze(FACE_AFTER, 1), facePixels = paintFace(), [faceCanvas, fg] = canvas(64, 80), faceMap = texture(faceCanvas), faceImage = fg.createImageData(64, 80);
-  const face = mesh(new THREE.PlaneGeometry(0.56, 0.7, 2, 2).rotateY(Math.PI), faceMap, { emissive: 0.8 }); face.visible = false;
-  let shownAt = 0, faceLevel = -1, window = null;
-  for (const w of spots.windows) { const plain = w.note.text; w.note.text = () => (face.visible && shownAt > 1.5 ? 'It has been watching you too.' : plain); }
-  function drawFace(level) { // appears through an ordered dither, as a PS1 would fade it
-    faceImage.data.set(facePixels);
-    for (let i = 0, n = 0; n < 64 * 80; i += 4, n++) if ((BAYER[((n >> 6 & 3) << 2) + (n & 3)] + 0.5) / 16 > level) faceImage.data[i + 3] = 0;
+  const faceGaze = createApparition(FACE_AFTER, 1, FACE_STAYS, true), throughGlass = createGlass(paintZombie()), [faceCanvas, fg] = canvas(ZW, ZH), faceMap = texture(faceCanvas), faceImage = fg.createImageData(ZW, ZH);
+  const FACE_W = 0.62, FACE_H = FACE_W * ZH / ZW, SILL = { top: 2.15, bottom: 0.85 };
+  const face = mesh(new THREE.PlaneGeometry(FACE_W, FACE_H, 2, 3).translate(0, FACE_H / 2, 0).rotateY(Math.PI), faceMap, { emissive: 0.75 }); face.visible = false;
+  let faceLevel = -1, window = null;
+  for (const w of spots.windows) { const plain = w.note.text; w.note.text = () => (face.visible && faceGaze.time > 1 ? 'It has been watching you too.' : plain); }
+  const paneImage = spots.glass.getContext('2d').getImageData(0, 0, spots.glass.width, spots.glass.height), GW = paneImage.width, GH = paneImage.height;
+  function drawFace(level) {
+    throughGlass(faceImage.data, (x, y) => { // which bit of the window is behind this pixel
+      const wx = face.position.x + FACE_W * (0.5 - (x + 0.5) / ZW), wy = face.position.y + FACE_H * (1 - (y + 0.5) / ZH), u = Math.floor((window.to - wx) / (window.to - window.from) * GW), v = Math.floor((SILL.top - wy) / (SILL.top - SILL.bottom) * GH);
+      if (u < 3 || u >= GW - 3 || v < 4 || v >= GH - 4 || (u >= 62 && u < 66)) return null; // the frame
+      const o = (v * GW + u) * 4; return [paneImage.data[o], paneImage.data[o + 1], paneImage.data[o + 2]];
+    }, level);
     fg.putImageData(faceImage, 0, 0); faceMap.needsUpdate = true;
   }
 
@@ -212,17 +233,17 @@ export function createSecrets({ group, crt, tvScreen, dark, counter, gumball, bi
     watch(dt, target, eye, dir) {
       wellGaze.look(target === spots.monitor, dt); till.look(target === spots.register, dt);
       const w = spots.windows.find(s => s.note === target) ?? null, ready = faceGaze.look(!!w && (!window || w === window), dt); if (w) window = w; else if (!faceGaze.held) window = null;
-      if (ready && w && !face.visible) {
+      if (ready && w && !face.visible && !faceGaze.time) {
         // In the pane being looked at, clear of the bar down the middle.
         const mid = (w.from + w.to) / 2, x = eye.x + dir.x / dir.z * (hd - eye.z), side = x < mid ? [w.from, mid] : [mid, w.to], pad = Math.min(0.34, (side[1] - side[0]) / 2);
-        face.position.set(Math.max(side[0] + pad, Math.min(side[1] - pad, x)), Math.max(1.3, Math.min(1.72, eye.y + dir.y / dir.z * (hd - eye.z))), hd - 0.022);
-        face.visible = true; shownAt = 0; faceLevel = -1;
-      } else if (face.visible && !faceGaze.held) face.visible = false; // looked away: nothing there
+        face.position.set(Math.max(side[0] + pad, Math.min(side[1] - pad, x)), 0.89, hd - 0.022);
+        face.visible = true; faceLevel = -1;
+      } else if (!ready) face.visible = false; // its time is up, or the visitor looked away
     },
     update(dt, t, eye, calm) {
       // Static, then hints of a picture from two thirds of the way, then the well.
-      const goal = wellGaze.done ? 1 : wellGaze.held > WELL_AFTER * 0.66 ? 0.16 : 0;
-      well += Math.max(-dt * 0.8, Math.min(dt * 0.16, goal - well)); if (goal === 0 && well < 0.01) well = 0;
+      const goal = wellGaze.here ? 1 : wellGaze.held > WELL_AFTER * 0.66 ? 0.16 : 0;
+      well += Math.max(-dt * 0.8, Math.min(dt * 0.6, goal - well)); if (goal === 0 && well < 0.01) well = 0;
       const map = well > 0 ? wellMap : staticMap;
       if (crt.material.uniforms.map.value !== map) { crt.material.uniforms.map.value = map; screenUv.array.set(plainUv); screenUv.needsUpdate = true; wellFrame = -1; }
       const f = calm ? Math.floor(well * 8) : Math.floor(t * 12); if (well > 0 && f !== wellFrame) { wellFrame = f; drawWell(f, calm); }
@@ -253,9 +274,8 @@ export function createSecrets({ group, crt, tvScreen, dark, counter, gumball, bi
       }
 
       if (face.visible) {
-        shownAt += dt; const level = calm ? 1 : Math.min(1, Math.floor(shownAt / 4 * 16) / 16);
+        const s = faceGaze.time, level = calm ? 1 : Math.floor(Math.max(0, Math.min(1, s / 1.1, (FACE_STAYS - s) / 0.7)) * 24) / 24;
         if (level !== faceLevel) { faceLevel = level; drawFace(level); }
-        face.scale.setScalar(0.86 + 0.14 * Math.min(1, shownAt / 7));
       }
     },
     dispose() { for (const m of [wellMap, staticMap, orderMap, cash, leaves]) m.dispose(); },

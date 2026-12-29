@@ -108,6 +108,7 @@ export function createMusic() {
         o.connect(g).connect(filter); o.start(t + at); o.stop(t + at + length);
       };
       if (kind === 'bell') { tone('sine', 1870, 1850, 0, 1.6, 0.3); tone('sine', 2790, 2760, 0, 0.9, 0.16); tone('square', 95, 50, 0.05, 0.16, 0.2); }
+      else if (kind === 'blades') { tone('sine', 90, 40, 0, 0.16, 0.35); [2310, 3170, 2740, 3620].forEach((f, i) => tone('triangle', f, f * 0.97, i * 0.055, 0.35, 0.09)); }
       else if (kind === 'hatch') { tone('sawtooth', 62, 118, 0, 0.55, 0.12); tone('sawtooth', 91, 67, 0.3, 0.5, 0.08); tone('sine', 70, 32, 0.72, 0.5, 0.5); }
       else { tone('square', 150, 60, 0, 0.09, 0.16); tone('square', 110, 45, 0.13, 0.1, 0.13); }
     },

@@ -153,6 +153,20 @@ test('the hanging TV: orders in a loop, static in between, off again', async () 
   const shown = got.filter(Boolean); assert.deepEqual(shown.slice(0, ORDERS.length + 2), [...ORDERS, ...ORDERS.slice(0, 2)]); assert.deepEqual(ORDERS.slice(0, 2), ['OBEY', 'CONSUME']);
   b.use(); assert.ok(!b.on && b.order === '');
 });
+test('the well and the face come after a long look, stay a while and leave', async () => {
+  const { createApparition, WELL_AFTER, WELL_STAYS, FACE_AFTER, FACE_STAYS } = await import('../src/secrets.js'), { paintZombie, ZW, ZH } = await import('../src/zombie.js');
+  assert.deepEqual([WELL_AFTER, WELL_STAYS], [15, 15]); assert.ok(FACE_STAYS >= 3 && FACE_STAYS <= 6);
+  const well = createApparition(WELL_AFTER, 3, WELL_STAYS); for (let i = 1; i <= 75; i++) assert.equal(well.look(true, 1), i % 30 >= 15, `second ${i}`);
+  const face = createApparition(FACE_AFTER, 1, FACE_STAYS, true), wait = () => { for (let i = 0; i < FACE_AFTER; i++) face.look(true, 1); };
+  wait(); assert.ok(face.here); face.look(true, FACE_STAYS); assert.ok(!face.here && face.held === 0, 'gone even while watched');
+  wait(); face.look(false, 0.6); assert.ok(face.here); face.look(false, 0.6); assert.ok(!face.here, 'gone when the visitor turns away');
+  const p = paintZombie(); assert.equal(p.length, ZW * ZH * 4); assert.ok(p[(60 * ZW + 48) * 4 + 3] === 255 && p[3] === 0);
+});
+test('the boiler: the glove falls out once', async () => {
+  const { createBoiler, FALL_TIME } = await import('../src/secrets.js'), b = createBoiler();
+  b.tick(5); assert.ok(!b.opened, 'nothing until it is used'); assert.match(b.use(), /falls out/); b.tick(FALL_TIME / 2); assert.ok(b.opened && !b.landed);
+  assert.match(b.use(), /warm/); assert.equal(b.time, FALL_TIME / 2, 'using it again does not restart it'); b.tick(9); assert.ok(b.landed); b.use(); assert.ok(b.landed);
+});
 test('the bitmap font has every character the films need', async () => {
   const b = await readFile(new URL('../src/rental.ttf', import.meta.url)), tables = Array.from({ length: b.readUInt16BE(4) }, (_, i) => 12 + i * 16);
   const cmap = b.readUInt32BE(tables.find(o => b.toString('latin1', o, o + 4) === 'cmap') + 8) + 12, segments = b.readUInt16BE(cmap + 6) / 2;

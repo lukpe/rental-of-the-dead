@@ -15,7 +15,7 @@ export function buildStore(films, { play } = {}) {
   const { hw, hd } = room;
   const kit = createKit(), { group, interact, add, box, plane, single, note } = kit;
   const tex = textures();
-  const spots = { windows: [] }; // where the easter eggs are
+  const spots = { windows: [], glass: tex.window.image }; // where the easter eggs are
 
   // ---------- Shell ----------
   const { width: W, depth: D } = room, H = ROOM_H;
@@ -184,7 +184,7 @@ export function buildStore(films, { play } = {}) {
       }
     },
   };
-  const floors = { store: shop, basement: buildBasement(films.filter(f => f.shelf), tex) }, all = new THREE.Group();
+  const floors = { store: shop, basement: buildBasement(films.filter(f => f.shelf), tex, play) }, all = new THREE.Group();
   all.add(shop.group, floors.basement.group);
 
   // The floors share their coordinates: only the one the visitor is on exists for walking, aiming and drawing.
